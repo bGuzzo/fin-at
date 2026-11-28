@@ -1,4 +1,3 @@
-// Module declaration file only
-pub mod config_prov;
-pub mod parquet_prov;
-pub mod yfinace_prov;
+pub(crate) mod config_prov;
+pub(crate) mod parquet_prov;
+pub(crate) mod yfinace_prov;

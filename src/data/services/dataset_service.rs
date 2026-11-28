@@ -44,12 +44,12 @@ pub fn load_datasets(
         }
 
         dataset_map.insert(String::from(dataset_id), df_vec);
-        log::info!(
-            "Loaded number of datasets: {}. Keys: {:?}",
-            dataset_map.len(),
-            dataset_map.keys()
-        );
     }
 
+    log::info!(
+        "Loaded number of datasets: {}. Keys: {:?}",
+        dataset_map.len(),
+        dataset_map.keys()
+    );
     Ok(dataset_map)
 }

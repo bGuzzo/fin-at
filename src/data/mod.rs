@@ -1,3 +1,3 @@
 pub mod data;
-pub mod providers;
-pub mod services;
+mod providers;
+mod services;

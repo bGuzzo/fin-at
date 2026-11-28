@@ -1,2 +1,2 @@
-pub mod dataset_service;
-pub mod downloader_service;
+pub(crate) mod dataset_service;
+pub(crate) mod downloader_service;
