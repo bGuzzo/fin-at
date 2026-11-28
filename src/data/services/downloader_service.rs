@@ -1,7 +1,7 @@
-use crate::providers::config_prov::DataConfig;
-use crate::providers::parquet_prov::delete_history;
-use crate::providers::parquet_prov::save_ohlcv;
-use crate::providers::yfinace_prov::get_ticker_ohlcv;
+use crate::data::providers::config_prov::DataConfig;
+use crate::data::providers::parquet_prov::delete_history;
+use crate::data::providers::parquet_prov::save_ohlcv;
+use crate::data::providers::yfinace_prov::get_ticker_ohlcv;
 use std::collections::HashSet;
 use std::str::FromStr;
 use tokio::task::{self, JoinHandle};
@@ -18,7 +18,7 @@ pub async fn dowload_datasets(
     delete_history(&data_root)?;
 
     log::info!(
-        "Created fetching tasks for numer of ticker/interval: {}",
+        "Created fetching tasks for number of ticker/interval pairs: {}",
         tickers.len()
     );
     for ticker_pair in tickers {
@@ -66,7 +66,7 @@ async fn fetch_and_store_ticker(
     data_root: &String,
 ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     log::info!(
-        "Dowloading ticker/interval pair: ({}, {})",
+        "Downloading ticker/interval pair: ({}, {})",
         ticker_str,
         interval_str
     );

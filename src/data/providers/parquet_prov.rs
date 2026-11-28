@@ -62,7 +62,7 @@ fn build_df(candle_vect: &Vec<Candle>, ticker_str: &String) -> PolarsResult<Data
 
     let df_len: usize = adj_close_vect.len();
 
-    let ticker_df: DataFrame = match DataFrame::new(
+    let mut ticker_df: DataFrame = match DataFrame::new(
         df_len,
         vec![
             Column::new("adj_open".into(), adj_open_vect),
@@ -75,7 +75,7 @@ fn build_df(candle_vect: &Vec<Candle>, ticker_str: &String) -> PolarsResult<Data
     ) {
         Ok(df) => {
             log::info!(
-                "Crated DataFrame for ticker: {}, len: {}",
+                "Created DataFrame for ticker: {}, len: {}",
                 ticker_str,
                 df_len
             );
@@ -84,7 +84,7 @@ fn build_df(candle_vect: &Vec<Candle>, ticker_str: &String) -> PolarsResult<Data
         Err(error) => return Err(error.into()),
     };
 
-    ticker_df.sort(
+    ticker_df = ticker_df.sort(
         ["epoch_sec"],
         SortMultipleOptions::new().with_order_descending(true),
     )?;

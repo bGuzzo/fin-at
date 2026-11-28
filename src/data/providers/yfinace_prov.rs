@@ -21,7 +21,7 @@ pub async fn get_ticker_ohlcv(
         );
     }
 
-    log::info!("Dowloading candels for ticker: {}.", ticker);
+    log::info!("Downloading candles for ticker: {}.", ticker);
     let history_builder: HistoryBuilder = HistoryBuilder::new(&*CLIENT, ticker)
         .data_quality(yfinance_rs::DataQuality::Strict)
         .cache_mode(yfinance_rs::CacheMode::Use)
@@ -41,7 +41,11 @@ pub async fn get_ticker_ohlcv(
 
     match history_builder.fetch().await {
         Ok(candle_vec) => {
-            log::info!("Fetched {} for ticker: {}.", candle_vec.len(), ticker);
+            log::info!(
+                "Fetched {} candles for ticker: {}.",
+                candle_vec.len(),
+                ticker
+            );
             Ok(candle_vec)
         }
         Err(error) => return Err(error.into()),

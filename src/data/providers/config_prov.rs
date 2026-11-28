@@ -2,7 +2,7 @@ use serde::Deserialize;
 use std::fs;
 
 const CFG_F_NAME: &str = "data.yaml";
-const CFG_F_PATH: &str = const_format::concatcp!("src/config/", CFG_F_NAME);
+const CFG_F_PATH: &str = const_format::concatcp!("src/data/config/", CFG_F_NAME);
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -33,10 +33,10 @@ pub fn build_config() -> Result<DataConfig, Box<dyn std::error::Error + Send + S
 }
 
 fn load_yaml_cfg() -> std::io::Result<String> {
-    log::info!("Loding cofnig file: {}.", CFG_F_PATH);
+    log::info!("Loading config file: {}.", CFG_F_PATH);
 
     let yaml_cont: String = fs::read_to_string(CFG_F_PATH)?;
 
-    log::info!("Loaded content from yaml file: {}.", CFG_F_NAME);
+    log::info!("Loaded content from YAML file: {}.", CFG_F_NAME);
     Ok(yaml_cont)
 }
