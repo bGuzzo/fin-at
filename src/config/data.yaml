@@ -1,0 +1,23 @@
+data_root: ./data
+
+datasets:
+- id: nano
+  interval: 1d
+  tickers:
+  - NVDA
+  - AAPL
+
+- id: vt_top5_no_amzn
+  interval: 1d
+  tickers:
+  - NVDA
+  - AAPL
+  - MSFT
+  - GOOG
+  - TSM
+
+- id: indexes
+  interval: 1d
+  tickers:
+  - VT
+  - VOO

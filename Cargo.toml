@@ -1,0 +1,17 @@
+[package]
+name = "fin-at"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+arrow-schema = "60.2.0"
+chrono = "0.4.45"
+const_format = "0.2.37"
+env_logger = "0.11.12"
+log = "0.4.35"
+# parquet = { version = "60.2.0", features = ["arrow"] }
+polars = { version = "0.55.2", features = ["parquet"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde-saphyr = "2.2.0"
+tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread"] }
+yfinance-rs = "0.9.1"
