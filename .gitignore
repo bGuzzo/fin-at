@@ -9,3 +9,5 @@ target
 *.pdb
 **/mutants.out*/
 rustc-ice-*.txt
+# Env
+.env
