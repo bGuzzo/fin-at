@@ -1,10 +1,9 @@
-// VIBE CODED
-// TODO Review
-
+use tch::Tensor;
 use tch::nn;
 use tch::nn::Module;
 use tch::nn::ModuleT;
-use tch::Tensor;
+
+const SIGMA_EPS: f64 = 0.1;
 
 #[derive(Debug)]
 pub struct GaussianGlu {
@@ -30,31 +29,26 @@ impl GaussianGlu {
             dropout,
         }
     }
-
-    fn gate(&self, xs: &Tensor, value: &Tensor) -> Tensor {
-        let mu: Tensor = self.mu_proj.forward(xs);
-        let sigma: Tensor = self.sigma_proj.forward(xs).exp();
-
-        normal_cdf(value, &mu, &sigma)
-    }
-}
-
-impl ModuleT for GaussianGlu {
-    fn forward_t(&self, xs: &Tensor, train: bool) -> Tensor {
-        let gated_path: Tensor = self.w_gate.forward(xs);
-        let value_path: Tensor = self.x_proj.forward(xs);
-
-        let activation: Tensor = &value_path * self.gate(xs, &value_path);
-
-        let hidden: Tensor = &gated_path * activation;
-        let projected: Tensor = self.out_proj.forward(&hidden);
-
-        projected.dropout(self.dropout, train)
-    }
 }
 
 fn normal_cdf(x: &Tensor, mu: &Tensor, sigma: &Tensor) -> Tensor {
     let standardized: Tensor = (x - mu) / (sigma * std::f64::consts::SQRT_2);
-
     (standardized.erf() + 1.0) * 0.5
+}
+
+impl ModuleT for GaussianGlu {
+    fn forward_t(&self, xs: &Tensor, train: bool) -> Tensor {
+        let xw_gate: Tensor = self.w_gate.forward(xs);
+        let xw_arg: Tensor = self.x_proj.forward(xs);
+
+        let mu_arg: Tensor = self.mu_proj.forward(xs);
+        // TODO Try after the port is verified: sigma = sigma_proj(x).exp().
+        let sigma_arg: Tensor = self.sigma_proj.forward(xs).softplus() + SIGMA_EPS;
+
+        let gaus_glu_out: Tensor = &xw_arg * normal_cdf(&xw_arg, &mu_arg, &sigma_arg);
+        let gate_out: Tensor = &xw_gate * gaus_glu_out;
+
+        let projected: Tensor = self.out_proj.forward(&gate_out);
+        projected.dropout(self.dropout, train)
+    }
 }

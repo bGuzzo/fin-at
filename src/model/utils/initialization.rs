@@ -1,28 +1,18 @@
-// VIBE CODED
-// TODO Review
-
-
-// Weight initialization utilities, ported from the Python model.
-// Ref: https://arxiv.org/html/2512.02012v2#A1
-
-use tch::nn::VarStore;
 use tch::Tensor;
+use tch::nn::VarStore;
 
 const LINEAR_VARIANCE_FACTOR: f64 = 0.1;
-
 const WEIGHT_SUFFIX: &str = ".weight";
 const BIAS_SUFFIX: &str = ".bias";
-
 const FAN_IN_AXIS: usize = 1;
 const SCALAR_AXIS_LEN: usize = 1;
 
 /// Reinitialize every linear weight and bias in the var store.
 /// Weights get normal std = sqrt(0.1 / fan_in). Biases get zero.
+/// Ref: https://arxiv.org/html/2512.02012v2#A1
 pub fn initialize_linear(var_store: &VarStore) {
     let variables: std::collections::HashMap<String, Tensor> = var_store.variables();
-
     let _no_grad = tch::no_grad_guard();
-
     let mut weight_count: usize = 0;
     let mut bias_count: usize = 0;
 
@@ -61,14 +51,8 @@ fn initialize_weight(name: &str, tensor: &Tensor) {
     let stdev: f64 = (LINEAR_VARIANCE_FACTOR / fan_in as f64).sqrt();
 
     let mut target: Tensor = tensor.shallow_clone();
+    // In place application
     let _ = target.normal_(0.0, stdev);
-
-    log::debug!(
-        "Initialized weight: name={}, fan_in={}, stdev={}.",
-        name,
-        fan_in,
-        stdev
-    );
 }
 
 /// Zero biases. The scalar shape check keeps norm weights untouched.
