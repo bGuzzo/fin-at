@@ -3,6 +3,8 @@ use tch::nn;
 use tch::nn::Module;
 use tch::nn::ModuleT;
 
+use crate::model::utils::initialization::initialize_linear;
+
 const SIGMA_EPS: f64 = 0.1;
 
 #[derive(Debug)]
@@ -20,14 +22,32 @@ impl GaussianGlu {
         let up_cfg: nn::LinearConfig = nn::LinearConfig::default();
         let down_cfg: nn::LinearConfig = nn::LinearConfig::default();
 
-        GaussianGlu {
+        let layer: GaussianGlu = GaussianGlu {
             w_gate: nn::linear(path.sub("w_gate"), d_model, h_dim, up_cfg),
             x_proj: nn::linear(path.sub("x_proj"), d_model, h_dim, up_cfg),
             mu_proj: nn::linear(path.sub("mu_proj"), d_model, h_dim, up_cfg),
             sigma_proj: nn::linear(path.sub("sigma_proj"), d_model, h_dim, up_cfg),
             out_proj: nn::linear(path.sub("out_proj"), h_dim, d_model, down_cfg),
             dropout,
-        }
+        };
+
+        layer.initialize_parameters();
+        layer
+    }
+
+    fn initialize_parameters(&self) {
+        initialize_linear(&self.w_gate);
+        initialize_linear(&self.x_proj);
+        initialize_linear(&self.mu_proj);
+        initialize_linear(&self.sigma_proj);
+        initialize_linear(&self.out_proj);
+
+        log::info!(
+            "Initialized Gaussian GLU layer: d_model={}, h_dim={}, dropout={}.",
+            self.w_gate.ws.size()[1],
+            self.w_gate.ws.size()[0],
+            self.dropout
+        );
     }
 }
 
