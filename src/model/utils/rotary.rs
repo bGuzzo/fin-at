@@ -1,5 +1,3 @@
-// TODO Review
-
 use tch::Kind;
 use tch::Tensor;
 

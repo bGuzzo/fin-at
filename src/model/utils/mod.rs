@@ -1,2 +1,2 @@
-pub mod initialization;
+pub mod init;
 pub mod rotary;

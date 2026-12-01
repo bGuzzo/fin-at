@@ -1,9 +1,8 @@
 use tch::Tensor;
 use tch::nn;
-use tch::nn::Module;
 use tch::nn::ModuleT;
 
-use crate::model::utils::initialization::initialize_linear;
+use crate::model::utils::init::initialize_linear;
 
 const SIGMA_EPS: f64 = 0.1;
 
@@ -58,17 +57,17 @@ fn normal_cdf(x: &Tensor, mu: &Tensor, sigma: &Tensor) -> Tensor {
 
 impl ModuleT for GaussianGlu {
     fn forward_t(&self, xs: &Tensor, train: bool) -> Tensor {
-        let xw_gate: Tensor = self.w_gate.forward(xs);
-        let xw_arg: Tensor = self.x_proj.forward(xs);
+        let xw_gate: Tensor = self.w_gate.forward_t(xs, train);
+        let xw_arg: Tensor = self.x_proj.forward_t(xs, train);
 
-        let mu_arg: Tensor = self.mu_proj.forward(xs);
+        let mu_arg: Tensor = self.mu_proj.forward_t(xs, train);
         // TODO Try after the port is verified: sigma = sigma_proj(x).exp().
-        let sigma_arg: Tensor = self.sigma_proj.forward(xs).softplus() + SIGMA_EPS;
+        let sigma_arg: Tensor = self.sigma_proj.forward_t(xs, train).softplus() + SIGMA_EPS;
 
         let gaus_glu_out: Tensor = &xw_arg * normal_cdf(&xw_arg, &mu_arg, &sigma_arg);
         let gate_out: Tensor = &xw_gate * gaus_glu_out;
 
-        let projected: Tensor = self.out_proj.forward(&gate_out);
+        let projected: Tensor = self.out_proj.forward_t(&gate_out, train);
         projected.dropout(self.dropout, train)
     }
 }
