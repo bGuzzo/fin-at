@@ -7,7 +7,6 @@ const CFG_F_PATH: &str = const_format::concatcp!("src/data/config/", CFG_F_NAME)
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Dataset {
-    // TODO remove once used
     #[warn(dead_code)]
     pub id: String,
     pub interval: String,

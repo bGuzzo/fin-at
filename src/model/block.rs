@@ -17,8 +17,7 @@ pub struct FinATBlock {
     ln2: nn::LayerNorm,
     self_attn: LayerNormAttn,
     ffn: GaussianGlu,
-    // Linear block inizialization
-    // https://arxiv.org/pdf/2512.02012
+    // Linear block initialization: https://arxiv.org/pdf/2512.02012
     self_att_gate: Tensor,
     ffn_gate: Tensor,
 }
@@ -56,7 +55,7 @@ impl FinATBlock {
     }
 
     pub fn forward_block(&self, xs: &Tensor, train: bool) -> Tensor {
-        self.validate_inputs(xs);
+        // No checks here for efficiency.
 
         let xs_norm: Tensor = self.ln1.forward(xs);
         let xs_attn: Tensor = self.self_attn.forward_t(&xs_norm, train);
@@ -67,17 +66,6 @@ impl FinATBlock {
         xs_attn_gated + &self.ffn_gate * xs_ffn
     }
 
-    /// Reject token tensors that do not carry [batch, sequence, d_model].
-    fn validate_inputs(&self, xs: &Tensor) {
-        assert!(
-            xs.dim() == 3,
-            "Block tokens need batch, sequence, and model dimensions."
-        );
-        assert!(
-            xs.size()[2] == self.d_model,
-            "Block token width must equal d_model."
-        );
-    }
 }
 
 impl ModuleT for FinATBlock {

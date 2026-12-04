@@ -42,8 +42,6 @@ fn build_df(candle_vect: &Vec<Candle>, ticker_str: &String) -> PolarsResult<Data
     let mut volume: Vec<f64> = Vec::new();
     let mut epoch_sec_vect: Vec<i64> = Vec::new();
 
-    // TODO add volume
-
     for candle_obj in candle_vect {
         let ohlc: &Ohlc = &candle_obj.ohlc;
         adj_open_vect.push(ohlc.open.as_decimal().as_f64());

@@ -18,15 +18,14 @@ pub struct GaussianGlu {
 
 impl GaussianGlu {
     pub fn new(path: &nn::Path, d_model: i64, h_dim: i64, dropout: f64) -> Self {
-        let up_cfg: nn::LinearConfig = nn::LinearConfig::default();
-        let down_cfg: nn::LinearConfig = nn::LinearConfig::default();
+        let linear_cfg: nn::LinearConfig = nn::LinearConfig::default();
 
         let layer: GaussianGlu = GaussianGlu {
-            w_gate: nn::linear(path.sub("w_gate"), d_model, h_dim, up_cfg),
-            x_proj: nn::linear(path.sub("x_proj"), d_model, h_dim, up_cfg),
-            mu_proj: nn::linear(path.sub("mu_proj"), d_model, h_dim, up_cfg),
-            sigma_proj: nn::linear(path.sub("sigma_proj"), d_model, h_dim, up_cfg),
-            out_proj: nn::linear(path.sub("out_proj"), h_dim, d_model, down_cfg),
+            w_gate: nn::linear(path.sub("w_gate"), d_model, h_dim, linear_cfg),
+            x_proj: nn::linear(path.sub("x_proj"), d_model, h_dim, linear_cfg),
+            mu_proj: nn::linear(path.sub("mu_proj"), d_model, h_dim, linear_cfg),
+            sigma_proj: nn::linear(path.sub("sigma_proj"), d_model, h_dim, linear_cfg),
+            out_proj: nn::linear(path.sub("out_proj"), h_dim, d_model, linear_cfg),
             dropout,
         };
 
@@ -61,7 +60,7 @@ impl ModuleT for GaussianGlu {
         let xw_arg: Tensor = self.x_proj.forward_t(xs, train);
 
         let mu_arg: Tensor = self.mu_proj.forward_t(xs, train);
-        // TODO Try after the port is verified: sigma = sigma_proj(x).exp().
+        // TODO: after the port is verified, try sigma = sigma_proj(x).exp().
         let sigma_arg: Tensor = self.sigma_proj.forward_t(xs, train).softplus() + SIGMA_EPS;
 
         let gaus_glu_out: Tensor = &xw_arg * normal_cdf(&xw_arg, &mu_arg, &sigma_arg);

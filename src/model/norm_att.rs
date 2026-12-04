@@ -70,7 +70,7 @@ impl LayerNormAttn {
     }
 
     /// Autoregressive self-attention over one token sequence.
-    /// xs:     [batch, sequence, d_model]
+    /// Input:  [batch, sequence, d_model]
     /// Output: [batch, sequence, d_model]
     pub fn forward_attn(&self, xs: &Tensor, train: bool) -> Tensor {
         // [batch, heads, sequence, d_k]
@@ -142,7 +142,7 @@ fn validate_settings(d_model: i64, n_heads: i64) {
     );
 }
 
-/// Block every future key. score [batch, heads, sequence, sequence] keeps the diagonal.
+/// Block every future key. Scores of shape [batch, heads, sequence, sequence] keep the diagonal.
 fn apply_causal_mask(scores: &Tensor) -> Tensor {
     let sequence_len: i64 = scores.size()[HEAD_TRANSPOSE_SECOND as usize];
 
