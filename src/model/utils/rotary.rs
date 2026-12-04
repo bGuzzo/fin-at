@@ -71,13 +71,9 @@ fn build_phases(states: &Tensor, positions: &Tensor, head_width: i64) -> Tensor 
 fn validate_rotary_inputs(states: &Tensor) {
     let dimensions: Vec<i64> = states.size();
 
-    assert!(
-        dimensions.len() == 4,
-        "Rotary states need batch, heads, sequence, and width dimensions."
-    );
+    assert!(dimensions.len() == 4);
     assert!(
         dimensions[HEAD_WIDTH_AXIS as usize] >= 2
             && dimensions[HEAD_WIDTH_AXIS as usize] % PAIR_STRIDE == 0,
-        "Rotary states need a positive, even head width."
     );
 }

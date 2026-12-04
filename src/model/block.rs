@@ -65,7 +65,6 @@ impl FinATBlock {
         let xs_ffn: Tensor = self.ffn.forward_t(&xs_attn_gated_norm, train);
         xs_attn_gated + &self.ffn_gate * xs_ffn
     }
-
 }
 
 impl ModuleT for FinATBlock {

@@ -128,18 +128,10 @@ impl ModuleT for LayerNormAttn {
 
 /// Reject head splits that cannot produce a valid rotary rotation.
 fn validate_settings(d_model: i64, n_heads: i64) {
-    assert!(d_model > 0, "d_model must be positive.");
-    assert!(n_heads > 0, "n_heads must be positive.");
-    assert!(
-        d_model % n_heads == 0,
-        "d_model must be divisible by n_heads."
-    );
-
-    let d_k: i64 = d_model / n_heads;
-    assert!(
-        d_k % 2 == 0,
-        "d_model / n_heads must be even for rotary pairs."
-    );
+    assert!(d_model > 0);
+    assert!(n_heads > 0);
+    assert!(d_model % n_heads == 0);
+    assert!((d_model / n_heads) % 2 == 0);
 }
 
 /// Block every future key. Scores of shape [batch, heads, sequence, sequence] keep the diagonal.
