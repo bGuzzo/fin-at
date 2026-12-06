@@ -8,9 +8,12 @@ chrono = "0.4.45"
 const_format = "0.2.37"
 env_logger = "0.11.12"
 log = "0.4.35"
-polars = { version = "0.55.2", features = ["parquet"] }
+polars = { version = "0.55.2", features = ["parquet", "lazy", "log", "rolling_window"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde-saphyr = "2.2.0"
 tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread"] }
 yfinance-rs = "0.9.1"
 tch = "0.27.0"
+rand = "0.10.4"
+chacha20 = "0.10.2"
+rand_core = "0.10.1"

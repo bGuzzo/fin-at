@@ -5,7 +5,7 @@ use polars::frame::DataFrame;
 use tokio::runtime::Runtime;
 
 use crate::data::providers::config_prov::{DataConfig, build_config};
-use crate::data::services::dataset_service::load_datasets;
+use crate::data::services::dataset_service::load_dataset;
 use crate::data::services::downloader_service::dowload_datasets;
 
 static RUNTIME: LazyLock<Runtime> =
@@ -17,8 +17,9 @@ pub fn refresh_datasets() -> Result<(), Box<dyn std::error::Error + Send + Sync>
     Ok(())
 }
 
-pub fn get_datasets()
--> Result<HashMap<String, Vec<DataFrame>>, Box<dyn std::error::Error + Send + Sync>> {
+pub fn get_dataset(
+    dataset_id: &str,
+) -> Result<HashMap<String, DataFrame>, Box<dyn std::error::Error + Send + Sync>> {
     let config: DataConfig = build_config()?;
-    load_datasets(&config)
+    load_dataset(&config, dataset_id)
 }

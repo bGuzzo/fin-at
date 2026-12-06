@@ -1,4 +1,5 @@
-use crate::data::providers::config_prov::DataConfig;
+use crate::common::defaults::COL_EPOCH_SEC;
+use crate::data::providers::config_prov::{DataConfig, Dataset};
 use polars::frame::DataFrame;
 use polars::prelude::*;
 use std::collections::HashMap;
@@ -6,50 +7,61 @@ use std::fs::File;
 use std::path::Path;
 use std::path::PathBuf;
 
-pub fn load_datasets(
-    config: &DataConfig,
-) -> Result<HashMap<String, Vec<DataFrame>>, Box<dyn std::error::Error + Send + Sync>> {
-    log::info!("Reading dataset");
-    let data_root_str: &String = &config.data_root;
-    let mut dataset_map: HashMap<String, Vec<DataFrame>> = HashMap::new();
+fn validate_dataset<'config>(
+    config: &'config DataConfig,
+    dataset_id: &str,
+) -> Result<&'config Dataset, Box<dyn std::error::Error + Send + Sync>> {
+    let dataset_obj: &Dataset = config
+        .datasets
+        .iter()
+        .find(|dataset_obj| dataset_obj.id == dataset_id)
+        .ok_or_else(|| format!("Dataset ID {dataset_id} not found in config"))?;
 
-    let data_root = Path::new(&data_root_str);
-    if !data_root.exists() {
+    if dataset_obj.tickers.is_empty() {
+        return Err(format!("Dataset ID {dataset_id} has no tickers").into());
+    }
+
+    if !Path::new(&config.data_root).exists() {
         return Err(format!(
             "Folder {:?} does not exist, consider downloading the data first",
-            data_root
+            config.data_root
         )
         .into());
     }
 
-    for dataset_obj in &config.datasets {
-        let dataset_id: &String = &dataset_obj.id;
-        let interval_str: &String = &dataset_obj.interval;
-        let d_path: PathBuf = Path::new(data_root_str).join(interval_str);
+    Ok(dataset_obj)
+}
 
-        // Load all DataFrame in memory, use lazy frame if it's too much
-        let mut df_vec: Vec<DataFrame> = Vec::new();
-        for ticker_str in &dataset_obj.tickers {
-            let f_path: PathBuf = d_path.join(format!("{}{}", ticker_str, ".parquet"));
-            let pqt_f: File = std::fs::File::open(&f_path)?;
-            let df: DataFrame = ParquetReader::new(pqt_f).finish()?;
-            df_vec.push(df);
-            log::info!(
-                "Loaded DF for dataset ID: {}, ticker: {}, interval: {}, path: {:?}",
-                dataset_id,
-                ticker_str,
-                interval_str,
-                &f_path
-            );
-        }
+pub fn load_dataset(
+    config: &DataConfig,
+    dataset_id: &str,
+) -> Result<HashMap<String, DataFrame>, Box<dyn std::error::Error + Send + Sync>> {
+    log::info!("Reading dataset");
 
-        dataset_map.insert(String::from(dataset_id), df_vec);
+    let dataset_obj: &Dataset = validate_dataset(config, dataset_id)?;
+    let data_root_str: &String = &config.data_root;
+    let interval_str: &String = &dataset_obj.interval;
+    let d_path: PathBuf = Path::new(data_root_str).join(interval_str);
+    let mut df_map: HashMap<String, DataFrame> = HashMap::new();
+
+    for ticker_str in &dataset_obj.tickers {
+        let f_path: PathBuf = d_path.join(format!("{}{}", ticker_str, ".parquet"));
+        log::info!("Loading file: {:?}", f_path);
+
+        let pqt_f: File = std::fs::File::open(&f_path)?;
+        let df: DataFrame = ParquetReader::new(pqt_f)
+            .finish()?
+            .sort([COL_EPOCH_SEC], SortMultipleOptions::new())?;
+        df_map.insert(String::from(ticker_str), df);
+        log::info!(
+            "Loaded DF for dataset ID: {}, ticker: {}, interval: {}, path: {:?}",
+            dataset_id,
+            ticker_str,
+            interval_str,
+            &f_path
+        );
     }
 
-    log::info!(
-        "Loaded number of datasets: {}. Keys: {:?}",
-        dataset_map.len(),
-        dataset_map.keys()
-    );
-    Ok(dataset_map)
+    log::info!("Loaded dataset {dataset_id}. Tickers: {:?}", df_map.keys());
+    Ok(df_map)
 }

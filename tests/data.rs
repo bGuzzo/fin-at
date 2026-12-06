@@ -13,17 +13,7 @@ fn data_test() {
         result.err()
     );
 
-    let datasets_res: Result<
-        HashMap<String, Vec<DataFrame>>,
-        Box<dyn std::error::Error + Send + Sync>,
-    > = get_datasets();
-    assert!(
-        datasets_res.is_ok(),
-        "refresh_datasets failed: {:?}",
-        result.err()
-    );
-
-    let datasets: HashMap<String, Vec<DataFrame>> = datasets_res.unwrap();
+    let datasets: &HashMap<String, HashMap<String, DataFrame>> = get_datasets();
     assert!(
         !datasets.is_empty(),
         "datasets map must not be empty, got {} entries",

@@ -4,6 +4,10 @@ use std::fs::File;
 use std::path::{Path, PathBuf};
 use yfinance_rs::{Candle, Ohlc};
 
+use crate::common::defaults::{
+    COL_ADJ_CLOSE, COL_ADJ_HIGH, COL_ADJ_LOW, COL_ADJ_OPEN, COL_EPOCH_SEC, COL_VOLUME,
+};
+
 pub fn delete_history(data_root: &str) -> std::io::Result<()> {
     let d_path: &Path = Path::new(data_root);
 
@@ -63,12 +67,12 @@ fn build_df(candle_vect: &Vec<Candle>, ticker_str: &String) -> PolarsResult<Data
     let mut ticker_df: DataFrame = match DataFrame::new(
         df_len,
         vec![
-            Column::new("adj_open".into(), adj_open_vect),
-            Column::new("adj_close".into(), adj_close_vect),
-            Column::new("adj_low".into(), adj_low_vect),
-            Column::new("adj_high".into(), adj_high_vect),
-            Column::new("volume".into(), volume),
-            Column::new("epoch_sec".into(), epoch_sec_vect),
+            Column::new(COL_ADJ_OPEN.into(), adj_open_vect),
+            Column::new(COL_ADJ_CLOSE.into(), adj_close_vect),
+            Column::new(COL_ADJ_LOW.into(), adj_low_vect),
+            Column::new(COL_ADJ_HIGH.into(), adj_high_vect),
+            Column::new(COL_VOLUME.into(), volume),
+            Column::new(COL_EPOCH_SEC.into(), epoch_sec_vect),
         ],
     ) {
         Ok(df) => {
@@ -83,8 +87,8 @@ fn build_df(candle_vect: &Vec<Candle>, ticker_str: &String) -> PolarsResult<Data
     };
 
     ticker_df = ticker_df.sort(
-        ["epoch_sec"],
-        SortMultipleOptions::new().with_order_descending(true),
+        [COL_EPOCH_SEC],
+        SortMultipleOptions::new().with_order_descending(false),
     )?;
     Ok(ticker_df)
 }
