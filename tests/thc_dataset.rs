@@ -25,6 +25,7 @@ fn batched_dataset_test() {
         None,
         1,
         true,
+        false,
     );
     let mut batched_dataset: FinATBatchedDS = FinATBatchedDS::new(dataset, BATCH_SIZE);
 
@@ -51,4 +52,42 @@ fn batched_dataset_test() {
     }
 
     assert!(yielded_batches == expected_batches);
+}
+
+#[test]
+fn time_sorted_test() {
+    prepare();
+
+    let date: NaiveDate = NaiveDate::from_ymd_opt(2025, 1, 1).unwrap();
+    let epoch_sec_start: i64 = date.and_hms_opt(0, 0, 0).unwrap().and_utc().timestamp();
+
+    let dataset: FinATDataset = FinATDataset::new(
+        String::from("nano"),
+        45,
+        120,
+        epoch_sec_start,
+        None,
+        45,
+        false,
+        true,
+    );
+    let mut sorted_dataset: FinATDataset = dataset;
+
+    assert!(sorted_dataset.time_sorted);
+    assert!(!sorted_dataset.is_empty());
+
+    let mut previous_epoch_s: i64 = 0;
+    let mut window_count: usize = 0;
+
+    while sorted_dataset.has_next() {
+        let (ticker, window_epoch_s, _) = sorted_dataset.next_window();
+
+        assert!(window_epoch_s >= previous_epoch_s);
+        log::info!("Window {window_count}: ticker={ticker}, epoch_s={window_epoch_s}");
+
+        previous_epoch_s = window_epoch_s;
+        window_count += 1;
+    }
+
+    assert!(window_count == sorted_dataset.len());
 }
