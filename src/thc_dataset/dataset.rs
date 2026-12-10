@@ -177,12 +177,14 @@ impl FinATDataset {
 
         let (x_ts, y_ts): (Tensor, Tensor) = window_tensors(&x_norm, &y_norm);
         let (init_close_ts, avg_vol_ts): (Tensor, Tensor) = (
-            Tensor::from_slice(&[init_close]),
-            Tensor::from_slice(&[avg_vol]),
+            Tensor::from_slice(&[init_close as f32]),
+            Tensor::from_slice(&[avg_vol as f32]),
         );
+        let mean_vec: Vec<f32> = mean_params.iter().map(|val| *val as f32).collect();
+        let std_vec: Vec<f32> = std_params.iter().map(|val| *val as f32).collect();
         let (mean_ts, std_ts): (Tensor, Tensor) = (
-            Tensor::from_slice(&mean_params),
-            Tensor::from_slice(&std_params),
+            Tensor::from_slice(&mean_vec),
+            Tensor::from_slice(&std_vec),
         );
 
         (x_ts, y_ts, init_close_ts, avg_vol_ts, mean_ts, std_ts)
