@@ -8,7 +8,7 @@ use rand::seq::SliceRandom;
 use rand_core::SeedableRng;
 use tch::Tensor;
 
-use crate::common::defaults::{COL_ADJ_CLOSE, COL_VOLUME, SEED};
+use crate::common::defaults::{COL_ADJ_CLOSE, COL_EPOCH_SEC, COL_VOLUME, SEED};
 use crate::data::data::get_dataset;
 use crate::thc_dataset::utils::{
     apply_zscore, assert_finite_returns, compute_avg_std, filter_dataset, normalize_window,
@@ -19,10 +19,12 @@ use crate::thc_dataset::utils::{
 struct TickerWindow {
     ticker: String,
     start_idx: usize,
+    anchor_epoch_s: i64,
 }
 
 pub struct WindowSample {
     pub ticker: String,
+    pub window_epoch_s: i64,
     pub xs: Tensor,
     pub ys: Tensor,
     pub window_init_close: Tensor,
@@ -40,6 +42,7 @@ pub struct FinATDataset {
     pub end_epoch_s: i64,
     pub stride: usize,
     pub shuffle: bool,
+    pub time_sorted: bool,
     window_size: usize,
     filtered_dataset: HashMap<String, DataFrame>,
     windows_vect: Vec<TickerWindow>,
@@ -57,6 +60,7 @@ impl FinATDataset {
         end_epoch_s: Option<i64>,
         stride: usize,
         shuffle: bool,
+        time_sorted: bool,
     ) -> FinATDataset {
         let end_epoch_s: i64 = end_epoch_s.unwrap_or(Utc::now().timestamp());
         assert!(forecast_len > 0);
@@ -64,6 +68,7 @@ impl FinATDataset {
         assert!(start_epoch_s > 0);
         assert!(stride > 0);
         assert!(end_epoch_s > start_epoch_s);
+        assert!(!(shuffle && time_sorted));
 
         let filtered_dataset: HashMap<String, DataFrame> = filter_dataset(
             get_dataset(&dataset_id).unwrap(),
@@ -91,12 +96,17 @@ impl FinATDataset {
                 continue;
             }
 
+            let epoch_series: &ChunkedArray<Int64Type> =
+                df.column(COL_EPOCH_SEC).unwrap().i64().unwrap();
             let max_windows: usize = ((df_len - window_size) / stride) + 1;
+
             for idx in 0..max_windows {
                 let start_idx: usize = stride * idx;
+                let anchor_epoch_s: i64 = epoch_series.get(start_idx + lookback_len).unwrap();
                 windows_vect.push(TickerWindow {
                     ticker: String::from(ticker_str),
                     start_idx,
+                    anchor_epoch_s,
                 });
             }
             log::info!("Loaded {max_windows} windows for ticker {ticker_str}");
@@ -105,6 +115,14 @@ impl FinATDataset {
             "Loaded {} windows for datadet {dataset_id}",
             windows_vect.len()
         );
+
+        if time_sorted {
+            windows_vect.sort_by(|a, b| {
+                a.anchor_epoch_s
+                    .cmp(&b.anchor_epoch_s)
+                    .then_with(|| a.ticker.cmp(&b.ticker))
+            });
+        }
 
         let mut rng: ChaCha12Rng = ChaCha12Rng::seed_from_u64(SEED);
 
@@ -120,6 +138,7 @@ impl FinATDataset {
             end_epoch_s,
             stride,
             shuffle,
+            time_sorted,
             window_size,
             filtered_dataset,
             windows_vect,
@@ -155,18 +174,20 @@ impl FinATDataset {
         self.len() - self.curr_idx
     }
 
-    pub fn next_window(&mut self) -> (String, DataFrame) {
+    pub fn next_window(&mut self) -> (String, i64, DataFrame) {
         assert!(self.has_next());
         let curr_wndwd: &TickerWindow = self.windows_vect.get(self.curr_idx).unwrap();
         let ticker_df: &DataFrame = self.filtered_dataset.get(&curr_wndwd.ticker).unwrap();
         let window_df: DataFrame = ticker_df.slice(curr_wndwd.start_idx as i64, self.window_size);
+        let ticker: String = String::from(&curr_wndwd.ticker);
+        let window_epoch_s: i64 = curr_wndwd.anchor_epoch_s;
         self.curr_idx += 1;
 
-        (String::from(&curr_wndwd.ticker), window_df)
+        (ticker, window_epoch_s, window_df)
     }
 
     pub fn next_norm_window(&mut self) -> WindowSample {
-        let (ticker, df): (String, DataFrame) = self.next_window();
+        let (ticker, window_epoch_s, df): (String, i64, DataFrame) = self.next_window();
         assert!(df.height() == self.window_size);
 
         let avg_vol: f64 = df
@@ -207,6 +228,7 @@ impl FinATDataset {
 
         WindowSample {
             ticker,
+            window_epoch_s,
             xs: x_ts,
             ys: y_ts,
             window_init_close: init_close_ts,

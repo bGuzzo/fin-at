@@ -4,6 +4,7 @@ use crate::thc_dataset::dataset::{FinATDataset, WindowSample};
 
 pub struct WindowBatch {
     pub tickers: Vec<String>,
+    pub window_epochs_s: Vec<i64>,
     pub xs: Tensor,
     pub ys: Tensor,
     pub window_init_close: Tensor,
@@ -46,6 +47,7 @@ impl FinATBatchedDS {
         assert!(self.has_next());
 
         let mut tickers_list: Vec<String> = Vec::with_capacity(self.batch_size);
+        let mut window_epochs_list: Vec<i64> = Vec::with_capacity(self.batch_size);
         let mut xs_list: Vec<Tensor> = Vec::with_capacity(self.batch_size);
         let mut ys_list: Vec<Tensor> = Vec::with_capacity(self.batch_size);
         let mut window_init_close_list: Vec<Tensor> = Vec::with_capacity(self.batch_size);
@@ -57,6 +59,7 @@ impl FinATBatchedDS {
             let sample: WindowSample = self.dataset.next_norm_window();
 
             tickers_list.push(sample.ticker);
+            window_epochs_list.push(sample.window_epoch_s);
             xs_list.push(sample.xs);
             ys_list.push(sample.ys);
             window_init_close_list.push(sample.window_init_close);
@@ -74,6 +77,7 @@ impl FinATBatchedDS {
 
         WindowBatch {
             tickers: tickers_list,
+            window_epochs_s: window_epochs_list,
             xs,
             ys,
             window_init_close,
