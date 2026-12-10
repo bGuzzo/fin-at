@@ -7,6 +7,10 @@ edition = "2024"
 name = "train"
 path = "src/train/main.rs"
 
+[[bin]]
+name = "refresh-data"
+path = "src/data/main.rs"
+
 [dependencies]
 chrono = "0.4.45"
 const_format = "0.2.37"

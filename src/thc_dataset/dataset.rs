@@ -9,7 +9,7 @@ use rand_core::SeedableRng;
 use tch::Tensor;
 
 use crate::common::defaults::{COL_ADJ_CLOSE, COL_EPOCH_SEC, COL_VOLUME, SEED};
-use crate::data::data::get_dataset;
+use crate::data::core::get_dataset;
 use crate::thc_dataset::utils::{
     apply_zscore, assert_finite_returns, compute_avg_std, filter_dataset, normalize_window,
     window_tensors,

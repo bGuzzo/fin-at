@@ -2,7 +2,7 @@
 mod utils;
 
 use crate::utils::prepare;
-use fin_at::data::data::{get_dataset, refresh_datasets};
+use fin_at::data::core::{get_dataset, refresh_datasets};
 use polars::frame::DataFrame;
 use std::collections::HashMap;
 
