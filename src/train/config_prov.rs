@@ -39,7 +39,7 @@ pub struct TestDataConfig {
 #[serde(deny_unknown_fields)]
 pub struct EvaluationConfig {
     pub test_mse: bool,
-    pub test_profit: bool,
+    pub simulate_portfolio: bool,
 }
 
 #[derive(Debug, Deserialize)]
