@@ -90,8 +90,7 @@ impl FinATDataset {
 
             if df_len < window_size {
                 log::warn!(
-                    "Ticker {ticker_str} of dataset {dataset_id} has not enough data points. 
-                    Minimum: {window_size}, found: {df_len}. Skipped"
+                    "Ticker {ticker_str} of dataset {dataset_id} has not enough data points. Minimum: {window_size}, found: {df_len}. Skipped"
                 );
                 continue;
             }

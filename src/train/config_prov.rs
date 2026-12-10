@@ -61,8 +61,6 @@ pub struct TrainConfig {
 }
 
 pub fn build_config(config_name: &str) -> TrainConfig {
-    assert!(config_name == "nano" || config_name == "large");
-
     let config_path: String = format!("{CONFIG_DIR}{config_name}.yaml");
     let yaml_cfg: String = fs::read_to_string(&config_path).unwrap();
     let config: TrainConfig = serde_saphyr::from_str(&yaml_cfg).unwrap();

@@ -1,0 +1,79 @@
+use tch::Device;
+use tch::nn;
+
+use crate::common::defaults::GRAD_CLIP_NORM;
+use crate::common::defaults::SEED;
+use crate::model::fin_at::FinAT;
+use crate::thc_dataset::dataset_batched::FinATBatchedDS;
+use crate::train::config_prov::TrainConfig;
+use crate::train::iteration::test::test_model;
+use crate::train::iteration::utils::accumulation_step;
+use crate::train::iteration::utils::build_model;
+use crate::train::iteration::utils::build_optimizer;
+use crate::train::iteration::utils::build_test_dataset;
+use crate::train::iteration::utils::build_train_dataset;
+use crate::train::iteration::utils::pre_clip_norm;
+
+fn select_device() -> Device {
+    if tch::utils::has_mps() {
+        log::info!("Using MPS device");
+        return Device::Mps;
+    }
+
+    log::warn!("MPS not available, using CPU");
+    Device::Cpu
+}
+
+pub fn train_loop(config: &TrainConfig) {
+    let device: Device = select_device();
+    tch::manual_seed(SEED as i64);
+
+    let vs: nn::VarStore = nn::VarStore::new(device);
+    let model: FinAT = build_model(&vs, config);
+    let mut optimizer: nn::Optimizer = build_optimizer(&vs);
+    let mut train_set: FinATBatchedDS = build_train_dataset(config);
+    let mut test_set: FinATBatchedDS = build_test_dataset(config);
+
+    let max_epochs: usize = config.training.max_epochs;
+    let acc_steps: usize = config.training.acc_steps;
+    let batch_count: usize = train_set.len();
+    let epoch_steps: usize = batch_count.div_ceil(acc_steps);
+
+    for epoch in 1..=max_epochs {
+        train_set.reset();
+
+        let mut consumed: usize = 0;
+        let mut avg_raw_loss_accum: f64 = 0.0;
+        let mut avg_adapt_loss_accum: f64 = 0.0;
+
+        for curr_step in 1..=epoch_steps {
+            // Adjusting for the last accumlation step size
+            let curr_acc_steps: usize = acc_steps.min(batch_count - consumed);
+            let (adapted_loss, raw_loss): (f64, f64) =
+                accumulation_step(&mut train_set, &model, curr_acc_steps, device);
+            let grad_norm: f64 = pre_clip_norm(&optimizer);
+
+            optimizer.clip_grad_norm(GRAD_CLIP_NORM);
+            optimizer.step();
+            optimizer.zero_grad();
+
+            avg_adapt_loss_accum += adapted_loss;
+            avg_raw_loss_accum += raw_loss;
+            consumed += curr_acc_steps;
+
+            log::info!(
+                "Epoch {epoch}/{max_epochs} step {curr_step}/{epoch_steps}: loss={raw_loss:.8}; grad_norm={grad_norm:.8}; adapted_loss={adapted_loss:.10}"
+            );
+        }
+
+        avg_raw_loss_accum = avg_raw_loss_accum / epoch_steps as f64;
+        avg_adapt_loss_accum = avg_adapt_loss_accum / epoch_steps as f64;
+        log::info!(
+            "Epoch {epoch}/{max_epochs} terminated, avg_raw_loss={avg_raw_loss_accum:.8}; avg_adapt_loss={avg_adapt_loss_accum:.10}."
+        );
+
+        if config.training.evaluation.test_mse {
+            test_model(&model, &mut test_set, device);
+        }
+    }
+}

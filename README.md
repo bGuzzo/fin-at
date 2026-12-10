@@ -30,6 +30,13 @@ src/
     services/
       dataset_service.rs   Dataset loading service
       downloader_service.rs Dataset download service
+  train/
+    main.rs                Training binary entrypoint
+    config_prov.rs         Training YAML config provider
+    loop.rs                Training loop: forward, adaptive MSE, backward, update
+    config/
+      nano.yaml            Small config
+      large.yaml           Large config
 tests/
   data.rs                  Integration tests for the data module
 ```
