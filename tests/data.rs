@@ -1,10 +1,14 @@
+#[path = "utils.rs"]
+mod utils;
+
+use crate::utils::prepare;
 use fin_at::data::data::{get_dataset, refresh_datasets};
 use polars::frame::DataFrame;
 use std::collections::HashMap;
 
 #[test]
 fn data_test() {
-    env_logger::init();
+    prepare();
 
     let result: Result<(), Box<dyn std::error::Error + Send + Sync>> = refresh_datasets();
     assert!(
