@@ -69,7 +69,11 @@ pub fn assert_finite_returns(returns_df: &DataFrame) {
     for column_name in RETURN_COLUMNS {
         let series: &Float64Chunked = returns_df.column(column_name).unwrap().f64().unwrap();
 
-        assert!(series.iter().all(|value| value.is_some_and(|val| val.is_finite())));
+        assert!(
+            series
+                .iter()
+                .all(|value| value.is_some_and(|val| val.is_finite()))
+        );
     }
 }
 

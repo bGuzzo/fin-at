@@ -1,9 +1,4 @@
-use chacha20::ChaCha12Rng;
-use rand_core::SeedableRng;
-use std::sync::{LazyLock, Mutex};
-
-pub static RNG: LazyLock<Mutex<ChaCha12Rng>> =
-    LazyLock::new(|| Mutex::new(ChaCha12Rng::seed_from_u64(42)));
+pub const SEED: u64 = 42;
 
 pub const COL_ADJ_OPEN: &str = "adj_open";
 pub const COL_ADJ_CLOSE: &str = "adj_close";
