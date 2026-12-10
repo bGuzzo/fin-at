@@ -1,4 +1,4 @@
-use fin_at::data::data::{get_datasets, refresh_datasets};
+use fin_at::data::data::{get_dataset, refresh_datasets};
 use polars::frame::DataFrame;
 use std::collections::HashMap;
 
@@ -13,7 +13,7 @@ fn data_test() {
         result.err()
     );
 
-    let datasets: &HashMap<String, HashMap<String, DataFrame>> = get_datasets();
+    let datasets: &HashMap<String, DataFrame> = &get_dataset("nano").unwrap();
     assert!(
         !datasets.is_empty(),
         "datasets map must not be empty, got {} entries",

@@ -1,5 +1,3 @@
-// TO DO Review & TEST
-
 use std::collections::HashMap;
 
 use chrono::Utc;
@@ -11,7 +9,8 @@ use tch::Tensor;
 use crate::common::defaults::{COL_ADJ_CLOSE, COL_VOLUME, RNG};
 use crate::data::data::get_dataset;
 use crate::thc_dataset::utils::{
-    apply_zscore, compute_avg_std, filter_dataset, normalize_window, window_tensors,
+    apply_zscore, assert_finite_returns, compute_avg_std, filter_dataset, normalize_window,
+    window_tensors,
 };
 
 #[derive(Clone, Debug)]
@@ -20,17 +19,25 @@ struct TickerWindow {
     start_idx: usize,
 }
 
+pub struct WindowSample {
+    pub ticker: String,
+    pub xs: Tensor,
+    pub ys: Tensor,
+    pub window_init_close: Tensor,
+    pub avg_vol: Tensor,
+    pub mean: Tensor,
+    pub std: Tensor,
+}
+
 #[derive(Clone, Debug)]
 pub struct FinATDataset {
     pub dataset_id: String,
     pub forecast_len: usize,
     pub lookback_len: usize,
-    // pub sma_len: usize,
     pub start_epoch_s: i64,
     pub end_epoch_s: i64,
     pub stride: usize,
     pub shuffle: bool,
-    // Internal variables
     window_size: usize,
     filtered_dataset: HashMap<String, DataFrame>,
     windows_vect: Vec<TickerWindow>,
@@ -38,12 +45,11 @@ pub struct FinATDataset {
 }
 
 impl FinATDataset {
-    // TODO filter dataset by dates
+    #[allow(clippy::too_many_arguments)]
     pub fn new(
         dataset_id: String,
         forecast_len: usize,
         lookback_len: usize,
-        // sma_len: usize,
         start_epoch_s: i64,
         end_epoch_s: Option<i64>,
         stride: usize,
@@ -52,13 +58,12 @@ impl FinATDataset {
         let end_epoch_s: i64 = end_epoch_s.unwrap_or(Utc::now().timestamp());
         assert!(forecast_len > 0);
         assert!(lookback_len > 0);
-        // assert!(sma_len > 0);
         assert!(start_epoch_s > 0);
         assert!(stride > 0);
         assert!(end_epoch_s > start_epoch_s);
 
         let filtered_dataset: HashMap<String, DataFrame> = filter_dataset(
-            &get_dataset(&dataset_id).unwrap(),
+            get_dataset(&dataset_id).unwrap(),
             start_epoch_s,
             end_epoch_s,
         );
@@ -89,7 +94,7 @@ impl FinATDataset {
                 let start_idx: usize = stride * idx;
                 windows_vect.push(TickerWindow {
                     ticker: String::from(ticker_str),
-                    start_idx: start_idx,
+                    start_idx,
                 });
             }
             log::info!("Loaded {max_windows} windows for ticker {ticker_str}");
@@ -105,18 +110,23 @@ impl FinATDataset {
 
         FinATDataset {
             dataset_id,
-            forecast_len: forecast_len,
-            lookback_len: lookback_len,
-            // sma_len: sma_len,
+            forecast_len,
+            lookback_len,
             start_epoch_s,
             end_epoch_s,
-            stride: stride,
+            stride,
             shuffle,
             window_size,
-            filtered_dataset: filtered_dataset,
+            filtered_dataset,
             windows_vect,
             curr_idx: 0,
         }
+    }
+}
+
+impl FinATDataset {
+    pub fn is_empty(&self) -> bool {
+        self.windows_vect.is_empty()
     }
 
     pub fn len(&self) -> usize {
@@ -138,17 +148,19 @@ impl FinATDataset {
         self.len() - self.curr_idx
     }
 
-    pub fn next_window(&mut self) -> DataFrame {
+    pub fn next_window(&mut self) -> (String, DataFrame) {
         assert!(self.has_next());
         let curr_wndwd: &TickerWindow = self.windows_vect.get(self.curr_idx).unwrap();
         let ticker_df: &DataFrame = self.filtered_dataset.get(&curr_wndwd.ticker).unwrap();
+        let window_df: DataFrame =
+            ticker_df.slice(curr_wndwd.start_idx as i64, self.window_size);
         self.curr_idx += 1;
-        ticker_df.slice(curr_wndwd.start_idx as i64, self.window_size)
+
+        (String::from(&curr_wndwd.ticker), window_df)
     }
 
-    // Return (X, Y, pre_close, avg_vol, mu, sigma)
-    pub fn next_norm_window(&mut self) -> (Tensor, Tensor, Tensor, Tensor, Tensor, Tensor) {
-        let df: DataFrame = self.next_window();
+    pub fn next_norm_window(&mut self) -> WindowSample {
+        let (ticker, df): (String, DataFrame) = self.next_window();
         assert!(df.height() == self.window_size);
 
         let avg_vol: f64 = df
@@ -159,7 +171,7 @@ impl FinATDataset {
             .unwrap()
             .mean()
             .unwrap();
-        let init_close: f64 = df
+        let window_init_close: f64 = df
             .column(COL_ADJ_CLOSE)
             .unwrap()
             .f64()
@@ -168,6 +180,8 @@ impl FinATDataset {
             .unwrap();
 
         let returns_df: DataFrame = normalize_window(&df, avg_vol).unwrap();
+        let returns_tail: DataFrame = returns_df.slice(1, returns_df.height() - 1);
+        assert_finite_returns(&returns_tail);
         let x_raw: DataFrame = returns_df.slice(1, self.lookback_len);
         let (mean_params, std_params): (Vec<f64>, Vec<f64>) = compute_avg_std(&x_raw);
 
@@ -177,7 +191,7 @@ impl FinATDataset {
 
         let (x_ts, y_ts): (Tensor, Tensor) = window_tensors(&x_norm, &y_norm);
         let (init_close_ts, avg_vol_ts): (Tensor, Tensor) = (
-            Tensor::from_slice(&[init_close as f32]),
+            Tensor::from_slice(&[window_init_close as f32]),
             Tensor::from_slice(&[avg_vol as f32]),
         );
         let mean_vec: Vec<f32> = mean_params.iter().map(|val| *val as f32).collect();
@@ -187,6 +201,14 @@ impl FinATDataset {
             Tensor::from_slice(&std_vec),
         );
 
-        (x_ts, y_ts, init_close_ts, avg_vol_ts, mean_ts, std_ts)
+        WindowSample {
+            ticker,
+            xs: x_ts,
+            ys: y_ts,
+            window_init_close: init_close_ts,
+            avg_vol: avg_vol_ts,
+            mean: mean_ts,
+            std: std_ts,
+        }
     }
 }
