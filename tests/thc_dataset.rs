@@ -6,6 +6,8 @@ use chrono::NaiveDate;
 use fin_at::thc_dataset::dataset::FinATDataset;
 use fin_at::thc_dataset::dataset_batched::{FinATBatchedDS, WindowBatch};
 
+use rand::RngExt;
+
 const BATCH_SIZE: usize = 4;
 
 #[test]
@@ -22,7 +24,7 @@ fn batched_dataset_test() {
         epoch_sec_start,
         None,
         1,
-        false,
+        true,
     );
     let mut batched_dataset: FinATBatchedDS = FinATBatchedDS::new(dataset, BATCH_SIZE);
 
@@ -37,6 +39,13 @@ fn batched_dataset_test() {
         assert!(batch.tickers.len() == BATCH_SIZE);
         assert!(batch.xs.size()[0] == BATCH_SIZE as i64);
         assert!(batch.ys.size()[0] == BATCH_SIZE as i64);
+
+        if rand::rng().random_range(0..=100) == 50 {
+            log::info!(
+                "Produced batch {yielded_batches}/{expected_batches}. Tickers: {:?}",
+                batch.tickers
+            );
+        }
 
         yielded_batches += 1;
     }
