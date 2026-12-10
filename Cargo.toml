@@ -3,6 +3,10 @@ name = "fin-at"
 version = "0.1.0"
 edition = "2024"
 
+[[bin]]
+name = "train"
+path = "src/train/main.rs"
+
 [dependencies]
 chrono = "0.4.45"
 const_format = "0.2.37"

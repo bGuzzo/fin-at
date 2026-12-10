@@ -1,0 +1,27 @@
+data:
+  dataset_id: vt_top5_no_amzn
+
+model:
+  d_model: 768
+  depth: 24
+  n_heads: 16
+  mlp_ratio: 4
+  dropout: 0.0
+
+training:
+  max_epochs: 20
+  acc_steps: 4
+
+  training_data:
+    batch_size: 4
+    stride: 1
+    train_start: '1985-01-01'
+    train_end: '2024-10-28'
+
+  test_data:
+    test_start: '2024-10-29'
+    test_end: '2026-10-29'
+
+  evaluation:
+    test_mse: true
+    test_profit: true

@@ -1,4 +1,26 @@
+// Global
+
 pub const SEED: u64 = 42;
+
+// Training
+
+pub const LOOKBACK_LEN: usize = 120;
+pub const FORECAST_LEN: usize = 45;
+
+pub const LEARNING_RATE: f64 = 3.0e-5;
+pub const WEIGHT_DECAY: f64 = 0.0;
+pub const ADAMW_BETA_ONE: f64 = 0.9;
+pub const ADAMW_BETA_TWO: f64 = 0.999;
+pub const ADAMW_EPS: f64 = 1e-8;
+pub const WARMUP_START_MULTIPLIER: f64 = 1e-8;
+pub const WARMUP_RATIO: f64 = 0.05;
+pub const GRAD_CLIP_NORM: f64 = 1.0;
+pub const ADAPTIVE_MSE_POWER: f64 = 0.25;
+pub const ADAPTIVE_MSE_EPSILON: f64 = 0.01;
+pub const EARLY_STOPPING_PATIENCE: usize = 1;
+pub const EARLY_STOPPING_MIN_DELTA: f64 = 1e-4;
+
+// Data normalization
 
 pub const COL_ADJ_OPEN: &str = "adj_open";
 pub const COL_ADJ_CLOSE: &str = "adj_close";
