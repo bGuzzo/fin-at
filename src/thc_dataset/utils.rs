@@ -106,10 +106,7 @@ pub fn compute_avg_std(x_raw: &DataFrame) -> (Vec<f64>, Vec<f64>) {
 
     for column_name in RETURN_COLUMNS {
         let series: &Float64Chunked = x_raw.column(column_name).unwrap().f64().unwrap();
-        assert!(
-            series.null_count() == 0,
-            "Feature column {column_name} contains nulls."
-        );
+        assert!(series.null_count() == 0);
         mean_params.push(series.mean().unwrap_or(0.0));
         std_params.push(series.std(0).unwrap_or(0.0));
     }

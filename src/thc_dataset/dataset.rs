@@ -125,7 +125,9 @@ impl FinATDataset {
 
     pub fn reset(&mut self) {
         self.curr_idx = 0;
-        self.windows_vect.shuffle(&mut *RNG.lock().unwrap());
+        if self.shuffle {
+            self.windows_vect.shuffle(&mut *RNG.lock().unwrap());
+        }
     }
 
     pub fn has_next(&self) -> bool {
