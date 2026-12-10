@@ -1,7 +1,7 @@
 use std::env;
 
-use fin_at::train::config_prov::build_config;
 use fin_at::train::config_prov::TrainConfig;
+use fin_at::train::config_prov::build_config;
 
 fn main() {
     env_logger::init();

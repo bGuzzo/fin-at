@@ -1,7 +1,7 @@
 use serde::Deserialize;
 use std::fs;
 
-const CONFIG_DIR: &str = "src/training/config/";
+const CONFIG_DIR: &str = "src/train/config/";
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
