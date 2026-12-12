@@ -35,16 +35,16 @@ fn decode(windows: &WindowBatch, forecast_batches: &Tensor) -> Vec<DecodedWindow
     assert!(std.min().double_value(&[]) > 0.0);
 
     // [B, Tf]
-    let forecast_close_logret_cumsum: Tensor = 
+    let forecast_close_logret_cumsum: Tensor =
         // [B, Tf, F]
         (forecast_batches * &std + &mean)
         // [B, Tf]
         .select(LAST_AXIS, CLOSE_COLUMN)
         // [B, Tf]
         .cumsum(SESSION_AXIS, Kind::Float);
-    
+
     // [B, Tl]
-    let lookback_close_logret_cumsum: Tensor = 
+    let lookback_close_logret_cumsum: Tensor =
         // [B, Tl, F]
         (&windows.xs * &std + &mean)
         // [B, Tl]
@@ -53,10 +53,10 @@ fn decode(windows: &WindowBatch, forecast_batches: &Tensor) -> Vec<DecodedWindow
         .cumsum(SESSION_AXIS, Kind::Float);
 
     // [B]
-    let last_history_close_p: Tensor = 
+    let last_history_close_p: Tensor =
         // [B]
         windows.window_init_close.flatten(0, LAST_AXIS)
-        * 
+        *
         // [B]
         lookback_close_logret_cumsum.select(SESSION_AXIS, -1).exp();
 
@@ -66,8 +66,8 @@ fn decode(windows: &WindowBatch, forecast_batches: &Tensor) -> Vec<DecodedWindow
     // [B, Tf]
     let forecast_close_p_paths: Tensor =
         // [B, 1]
-        last_history_close_p.unsqueeze(SESSION_AXIS) 
-        * 
+        last_history_close_p.unsqueeze(SESSION_AXIS)
+        *
         // [B, Tf]
         forecast_close_logret_cumsum.exp();
 
