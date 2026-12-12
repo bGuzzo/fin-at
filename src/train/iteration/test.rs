@@ -9,11 +9,11 @@ use crate::model::fin_at::FinAT;
 use crate::simulator::core::simulate_allocations;
 use crate::thc_dataset::dataset_batched::FinATBatchedDS;
 use crate::thc_dataset::dataset_batched::WindowBatch;
+use crate::train::bundle::core::Stats;
+use crate::train::bundle::core::save_best;
+use crate::train::bundle::core::save_stats;
+use crate::train::bundle::core::update_stats;
 use crate::train::config_prov::TrainConfig;
-use crate::train::iteration::bundle::Stats;
-use crate::train::iteration::bundle::save_best;
-use crate::train::iteration::bundle::save_stats;
-use crate::train::iteration::bundle::update_stats;
 use crate::train::iteration::utils::compute_raw_mse;
 
 pub fn test_model(model: &FinAT, test_set: &mut FinATBatchedDS, device: Device) -> f64 {
@@ -59,7 +59,7 @@ pub fn evaluate_and_save(
     num_epochs: usize,
     train_mse: f64,
     oracle_ret: f64,
-) {
+) -> (Option<f64>, Option<f64>) {
     let mut test_mse: Option<f64> = None;
     let mut profit: Option<f64> = None;
 
@@ -91,4 +91,6 @@ pub fn evaluate_and_save(
             profit,
         );
     }
+
+    (test_mse, profit)
 }

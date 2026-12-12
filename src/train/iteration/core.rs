@@ -6,10 +6,12 @@ use crate::common::defaults::SEED;
 use crate::model::fin_at::FinAT;
 use crate::simulator::core::simulate_oracle;
 use crate::thc_dataset::dataset_batched::FinATBatchedDS;
+use crate::train::bundle::svg_chart::ChartPoint;
+use crate::train::bundle::svg_chart::render_chart;
+use crate::train::bundle::core::Stats;
+use crate::train::bundle::core::create_bundle;
+use crate::train::bundle::core::create_stats;
 use crate::train::config_prov::TrainConfig;
-use crate::train::iteration::bundle::Stats;
-use crate::train::iteration::bundle::create_bundle;
-use crate::train::iteration::bundle::create_stats;
 use crate::train::iteration::test::evaluate_and_save;
 use crate::train::iteration::utils::accumulation_step;
 use crate::train::iteration::utils::build_model;
@@ -40,6 +42,7 @@ pub fn train_loop(config_name: &str, config: &TrainConfig) {
     let bundle_dir = create_bundle(config_name);
     let mut stats: Stats = create_stats(config);
     let mut best_profit: f64 = f64::NEG_INFINITY;
+    let mut chart_points_vect: Vec<ChartPoint> = Vec::new();
 
     let mut oracle_ret: f64 = 0.0;
     if config.training.evaluation.simulate_portfolio {
@@ -86,7 +89,7 @@ pub fn train_loop(config_name: &str, config: &TrainConfig) {
             "Epoch {epoch}/{num_epochs} terminated, avg_raw_loss={avg_raw_loss_accum:.8}; avg_adapt_loss={avg_adapt_loss_accum:.10}."
         );
 
-        evaluate_and_save(
+        let (test_mse, profit): (Option<f64>, Option<f64>) = evaluate_and_save(
             &model,
             &vs,
             &mut test_set,
@@ -101,5 +104,13 @@ pub fn train_loop(config_name: &str, config: &TrainConfig) {
             avg_raw_loss_accum,
             oracle_ret,
         );
+        chart_points_vect.push(ChartPoint {
+            epoch,
+            train_mse: avg_raw_loss_accum,
+            test_mse,
+            profit,
+        });
     }
+
+    render_chart(&chart_points_vect, &bundle_dir.join("training.svg"));
 }
