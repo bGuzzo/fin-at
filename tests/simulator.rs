@@ -16,7 +16,7 @@ use tch::Device;
 use tch::nn::VarStore;
 
 fn build_model_fixture() -> FinAT {
-    let config: TrainConfig = build_config("model");
+    let config: TrainConfig = build_config("nano");
     let var_store: VarStore = VarStore::new(Device::Cpu);
 
     build_model(&var_store, &config)
