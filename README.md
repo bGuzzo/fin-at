@@ -55,15 +55,11 @@ A weight gives the share of a ticker. The weights come from the expected
 returns:
 
 $$
-w_i =
-\begin{cases}
-\dfrac{\max(r_i,\, 0)}{\displaystyle\sum_{k} \max(r_k,\, 0)} & \text{if } r_i > 0 \\[6pt]
-0 & \text{otherwise}
-\end{cases}
+w_i = \frac{\max(r_i, 0)}{\sum_{k=1}^{N} \max(r_k, 0)}
 $$
 
-Here `r_i` is the forecast return of ticker `i`. Only positive returns get
-weight. The sum of all weights is 1.
+If `r_i` is zero or less, then `w_i` is 0. Only positive returns get weight.
+The sum of all weights is 1.
 
 ---
 
