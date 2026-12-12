@@ -3,13 +3,13 @@ data:
 
 model:
   d_model: 64
-  depth: 3
+  depth: 4
   n_heads: 4
   mlp_ratio: 4
   dropout: 0.0
 
 training:
-  num_epochs: 5
+  num_epochs: 150
   acc_steps: 2
 
   training_data:
