@@ -41,6 +41,16 @@ pub fn create_bundle(config_name: &str) -> PathBuf {
     bundle_dir
 }
 
+pub fn update_latest_link(bundle_dir: &Path) {
+    let link_path: PathBuf = Path::new("checkpoint").join("latest");
+    let folder_name: &str = bundle_dir.file_name().unwrap().to_str().unwrap();
+
+    let _ = fs::remove_file(&link_path);
+    std::os::unix::fs::symlink(folder_name, &link_path).unwrap();
+
+    log::info!("Updated latest checkpoint link: {}.", link_path.display());
+}
+
 pub fn create_stats(config: &TrainConfig) -> Stats {
     Stats {
         start: config.training.training_data.train_start.clone(),

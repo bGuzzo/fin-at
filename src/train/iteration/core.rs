@@ -11,6 +11,7 @@ use crate::train::bundle::svg_chart::render_chart;
 use crate::train::bundle::core::Stats;
 use crate::train::bundle::core::create_bundle;
 use crate::train::bundle::core::create_stats;
+use crate::train::bundle::core::update_latest_link;
 use crate::train::config_prov::TrainConfig;
 use crate::train::iteration::test::evaluate_and_save;
 use crate::train::iteration::utils::accumulation_step;
@@ -113,4 +114,5 @@ pub fn train_loop(config_name: &str, config: &TrainConfig) {
     }
 
     render_chart(&chart_points_vect, &bundle_dir.join("training.svg"));
+    update_latest_link(&bundle_dir);
 }
