@@ -17,7 +17,7 @@ fn data_test() {
         result.err()
     );
 
-    let datasets: &HashMap<String, DataFrame> = &get_dataset("nano").unwrap();
+    let datasets: &HashMap<String, DataFrame> = &get_dataset("portfolio").unwrap();
     assert!(
         !datasets.is_empty(),
         "datasets map must not be empty, got {} entries",
