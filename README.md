@@ -45,10 +45,22 @@ tests/
 
 ## How To Use It
 
+Refresh the data:
+
+```bash
+cargo run --bin refresh-data
+```
+
+Train a model. Pass the config name (a file in `src/train/config/`):
+
+```bash
+cargo run --bin train -- nano
+```
+
 Use the `RUST_LOG` environment variable to set the log level. Example:
 
 ```bash
-RUST_LOG=info cargo run
+RUST_LOG=info cargo run --bin train -- nano
 ```
 
 Valid levels: `error`, `warn`, `info`, `debug`, `trace`.
@@ -56,7 +68,7 @@ Valid levels: `error`, `warn`, `info`, `debug`, `trace`.
 To filter logs for one module:
 
 ```bash
-RUST_LOG=fin_at=trace cargo run
+RUST_LOG=fin_at=trace cargo run --bin train -- nano
 ```
 
 To run the tests:
