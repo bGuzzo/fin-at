@@ -6,6 +6,7 @@ use yfinance_rs::{Candle, Ohlc};
 
 use crate::common::defaults::{
     COL_ADJ_CLOSE, COL_ADJ_HIGH, COL_ADJ_LOW, COL_ADJ_OPEN, COL_EPOCH_SEC, COL_VOLUME,
+    SECONDS_PER_DAY,
 };
 
 pub fn delete_history(data_root: &str) -> std::io::Result<()> {
@@ -52,7 +53,8 @@ fn build_df(candle_vect: &Vec<Candle>, ticker_str: &String) -> PolarsResult<Data
         adj_close_vect.push(ohlc.close.as_decimal().as_f64());
         adj_low_vect.push(ohlc.low.as_decimal().as_f64());
         adj_high_vect.push(ohlc.high.as_decimal().as_f64());
-        epoch_sec_vect.push(candle_obj.ts.timestamp());
+        let epoch_sec: i64 = candle_obj.ts.timestamp();
+        epoch_sec_vect.push(epoch_sec.div_euclid(SECONDS_PER_DAY) * SECONDS_PER_DAY);
         volume.push(
             candle_obj
                 .volume

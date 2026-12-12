@@ -1,6 +1,7 @@
 // Global
 
 pub const SEED: u64 = 42;
+pub const SECONDS_PER_DAY: i64 = 86_400;
 
 // Training
 
