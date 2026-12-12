@@ -4,6 +4,8 @@ use tch::nn;
 use crate::common::defaults::GRAD_CLIP_NORM;
 use crate::common::defaults::SEED;
 use crate::model::fin_at::FinAT;
+use crate::simulator::core::simulate_allocations;
+use crate::simulator::core::simulate_oracle;
 use crate::thc_dataset::dataset_batched::FinATBatchedDS;
 use crate::train::config_prov::TrainConfig;
 use crate::train::iteration::test::test_model;
@@ -34,6 +36,11 @@ pub fn train_loop(config: &TrainConfig) {
     let mut train_set: FinATBatchedDS = build_train_dataset(config);
     let mut test_set: FinATBatchedDS = build_test_dataset(config);
 
+    let mut oracle_ret: f64 = 0.0;
+    if config.training.evaluation.simulate_portfolio {
+        oracle_ret = simulate_oracle(&mut test_set);
+    }
+
     let max_epochs: usize = config.training.max_epochs;
     let acc_steps: usize = config.training.acc_steps;
     let batch_count: usize = train_set.len();
@@ -61,8 +68,8 @@ pub fn train_loop(config: &TrainConfig) {
             avg_raw_loss_accum += raw_loss;
             consumed += curr_acc_steps;
 
-            log::info!(
-                "Epoch {epoch}/{max_epochs} step {curr_step}/{epoch_steps}: loss={raw_loss:.8}; grad_norm={grad_norm:.8}; adapted_loss={adapted_loss:.10}"
+            log::debug!(
+                "Epoch {epoch}/{max_epochs} step {curr_step}/{epoch_steps}: loss={raw_loss:.8}; grad_norm={grad_norm:.8}; adapted_loss={adapted_loss:.10}."
             );
         }
 
@@ -74,6 +81,13 @@ pub fn train_loop(config: &TrainConfig) {
 
         if config.training.evaluation.test_mse {
             test_model(&model, &mut test_set, device);
+        }
+
+        if config.training.evaluation.simulate_portfolio {
+            let model_ret: f64 = simulate_allocations(&mut test_set, &model, device);
+            log::info!(
+                "Epoch {epoch}/{max_epochs} portfolio return={model_ret:.4}%; oracle return={oracle_ret:.4}%."
+            );
         }
     }
 }
