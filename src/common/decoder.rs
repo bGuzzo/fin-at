@@ -53,9 +53,6 @@ fn decode(windows: &WindowBatch, forecast_batches: &Tensor) -> Vec<DecodedWindow
         .cumsum(SESSION_AXIS, Kind::Float);
 
     // [B]
-    let forecast_tot_return: Tensor = forecast_close_logret_cumsum.select(SESSION_AXIS, -1).expm1();
-    
-    // [B]
     let last_history_close_p: Tensor = 
         // [B]
         windows.window_init_close.flatten(0, LAST_AXIS)
@@ -76,6 +73,10 @@ fn decode(windows: &WindowBatch, forecast_batches: &Tensor) -> Vec<DecodedWindow
 
     assert!(forecast_close_p_paths.isfinite().all().int64_value(&[]) != 0);
     assert!(forecast_close_p_paths.min().double_value(&[]) > 0.0);
+
+    // [B]
+    let forecast_tot_return: Tensor =
+        forecast_close_p_paths.select(SESSION_AXIS, -1) / &last_history_close_p - 1.0;
 
     let mut decoded_vec: Vec<DecodedWindow> = Vec::with_capacity(windows.tickers.len());
     for idx in 0..windows.tickers.len() {
