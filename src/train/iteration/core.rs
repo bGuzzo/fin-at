@@ -79,7 +79,7 @@ pub fn train_loop(config_name: &str, config: &TrainConfig) {
             avg_raw_loss_accum += raw_loss;
             consumed += curr_acc_steps;
 
-            log::debug!(
+            log::info!(
                 "Epoch {epoch}/{num_epochs} step {curr_step}/{epoch_steps}: loss={raw_loss:.8}; grad_norm={grad_norm:.8}; adapted_loss={adapted_loss:.10}."
             );
         }
