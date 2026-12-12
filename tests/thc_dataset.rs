@@ -80,12 +80,12 @@ fn time_sorted_test() {
     let mut window_count: usize = 0;
 
     while sorted_dataset.has_next() {
-        let (ticker, window_epoch_s, _) = sorted_dataset.next_window();
+        let (ticker, close_timestamp, _) = sorted_dataset.next_window();
 
-        assert!(window_epoch_s >= previous_epoch_s);
-        log::info!("Window {window_count}: ticker={ticker}, epoch_s={window_epoch_s}");
+        assert!(close_timestamp >= previous_epoch_s);
+        log::info!("Window {window_count}: ticker={ticker}, epoch_s={close_timestamp}");
 
-        previous_epoch_s = window_epoch_s;
+        previous_epoch_s = close_timestamp;
         window_count += 1;
     }
 
