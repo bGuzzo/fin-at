@@ -8,12 +8,11 @@ use rand::seq::SliceRandom;
 use rand_core::SeedableRng;
 use tch::Tensor;
 
-use crate::common::defaults::{COL_ADJ_CLOSE, COL_EPOCH_SEC, COL_VOLUME, SEED};
+use crate::common::defaults::{COL_EPOCH_SEC, SEED};
+use crate::common::encoder::EncodedWindow;
+use crate::common::encoder::encode_window;
 use crate::data::core::get_dataset;
-use crate::thc_dataset::utils::{
-    apply_zscore, assert_finite_returns, compute_avg_std, filter_dataset, normalize_window,
-    window_tensors,
-};
+use crate::thc_dataset::utils::filter_dataset;
 
 #[derive(Clone, Debug)]
 struct TickerWindow {
@@ -187,53 +186,17 @@ impl FinATDataset {
 
     pub fn next_norm_window(&mut self) -> WindowSample {
         let (ticker, close_timestamp, df): (String, i64, DataFrame) = self.next_window();
-        assert!(df.height() == self.window_size);
-
-        let avg_vol: f64 = df
-            .slice(1, self.lookback_len)
-            .column(COL_VOLUME)
-            .unwrap()
-            .f64()
-            .unwrap()
-            .mean()
-            .unwrap();
-        let window_init_close: f64 = df
-            .column(COL_ADJ_CLOSE)
-            .unwrap()
-            .f64()
-            .unwrap()
-            .get(0)
-            .unwrap();
-
-        let returns_df: DataFrame = normalize_window(&df, avg_vol).unwrap();
-        let returns_tail: DataFrame = returns_df.slice(1, returns_df.height() - 1);
-        assert_finite_returns(&returns_tail);
-        let x_raw: DataFrame = returns_df.slice(1, self.lookback_len);
-        let (mean_params, std_params): (Vec<f64>, Vec<f64>) = compute_avg_std(&x_raw);
-
-        let zscore_df: DataFrame = apply_zscore(&returns_df, &mean_params, &std_params).unwrap();
-        let x_norm: DataFrame = zscore_df.slice(1, self.lookback_len);
-        let y_norm: DataFrame = zscore_df.slice((self.lookback_len + 1) as i64, self.forecast_len);
-
-        let (x_ts, y_ts): (Tensor, Tensor) = window_tensors(&x_norm, &y_norm);
-        let (init_close_ts, avg_vol_ts): (Tensor, Tensor) = (
-            Tensor::from_slice(&[window_init_close as f32]),
-            Tensor::from_slice(&[avg_vol as f32]),
-        );
-        let mean_vec: Vec<f32> = mean_params.iter().map(|val| *val as f32).collect();
-        let std_vec: Vec<f32> = std_params.iter().map(|val| *val as f32).collect();
-        let (mean_ts, std_ts): (Tensor, Tensor) =
-            (Tensor::from_slice(&mean_vec), Tensor::from_slice(&std_vec));
+        let encoded: EncodedWindow = encode_window(&df, self.lookback_len, Some(self.forecast_len));
 
         WindowSample {
             ticker,
             close_timestamp,
-            xs: x_ts,
-            ys: y_ts,
-            window_init_close: init_close_ts,
-            avg_vol: avg_vol_ts,
-            mean: mean_ts,
-            std: std_ts,
+            xs: encoded.xs,
+            ys: encoded.ys.unwrap(),
+            window_init_close: encoded.window_init_close,
+            avg_vol: encoded.avg_vol,
+            mean: encoded.mean,
+            std: encoded.std,
         }
     }
 }

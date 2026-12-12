@@ -8,6 +8,7 @@ use tch::nn::ModuleT;
 use crate::{
     common::decoder::{DecodedWindow, decode_forecast, decode_realized},
     common::defaults::SECONDS_PER_DAY,
+    common::weights::compute_weights,
     model::fin_at::FinAT,
     thc_dataset::dataset_batched::{FinATBatchedDS, WindowBatch},
 };
@@ -104,22 +105,21 @@ pub fn build_day_positions(
     cash: f64,
     log_prefix: &str,
 ) -> Vec<Position> {
-    let divisor: f64 = decoded_windows
+    let returns_vect: Vec<f64> = decoded_windows
         .iter()
-        .filter(|e| e.forecast_tot_return > 0.0)
-        .map(|e| e.forecast_tot_return)
-        .sum();
+        .map(|decoded_win| decoded_win.forecast_tot_return)
+        .collect();
+    let weights_vect: Vec<f64> = compute_weights(&returns_vect);
     let mut day_pos: Vec<Position> = Vec::new();
 
-    for decoded_win in decoded_windows {
-        if decoded_win.forecast_tot_return <= 0.0 {
+    for (decoded_win, weight) in decoded_windows.into_iter().zip(weights_vect) {
+        if weight <= 0.0 {
             log::debug!(
                 "{log_prefix} Found ticker {} with negative return, skipping it",
                 decoded_win.ticker
             );
             continue;
         }
-        let weight: f64 = decoded_win.forecast_tot_return / divisor;
         let buy_usd: f64 = weight * cash;
         log::debug!("{log_prefix} Buying {}$ of {}", buy_usd, decoded_win.ticker);
 
