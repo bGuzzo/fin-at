@@ -1,2 +1,2 @@
-pub mod defaults;
 pub mod decoder;
+pub mod defaults;
