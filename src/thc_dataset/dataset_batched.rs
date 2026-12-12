@@ -21,7 +21,7 @@ pub struct WindowBatch {
 
 pub struct FinATBatchedDS {
     pub dataset: FinATDataset,
-    batch_size: usize,
+    pub batch_size: usize,
 }
 
 impl FinATBatchedDS {
