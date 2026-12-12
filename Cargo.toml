@@ -11,6 +11,10 @@ path = "src/train/main.rs"
 name = "refresh-data"
 path = "src/data/main.rs"
 
+[[bin]]
+name = "portfolio-weights"
+path = "src/portfolio_util/main.rs"
+
 [dependencies]
 chrono = "0.4.45"
 const_format = "0.2.37"
