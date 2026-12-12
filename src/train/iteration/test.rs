@@ -71,7 +71,7 @@ pub fn evaluate_and_save(
         if config.training.evaluation.simulate_portfolio {
             let model_ret: f64 = simulate_allocations(test_set, model, device);
             log::info!(
-                "Epoch {epoch}/{num_epochs} portfolio return={model_ret:.4}%; oracle return={oracle_ret:.4}%."
+                "Epoch {epoch}/{num_epochs} portfolio return={model_ret:.8}%; oracle return={oracle_ret:.8}%."
             );
             profit = Some(model_ret);
         }
