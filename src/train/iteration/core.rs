@@ -79,15 +79,17 @@ pub fn train_loop(config: &TrainConfig) {
             "Epoch {epoch}/{max_epochs} terminated, avg_raw_loss={avg_raw_loss_accum:.8}; avg_adapt_loss={avg_adapt_loss_accum:.10}."
         );
 
-        if config.training.evaluation.test_mse {
-            test_model(&model, &mut test_set, device);
-        }
+        tch::no_grad(|| {
+            if config.training.evaluation.test_mse {
+                test_model(&model, &mut test_set, device);
+            }
 
-        if config.training.evaluation.simulate_portfolio {
-            let model_ret: f64 = simulate_allocations(&mut test_set, &model, device);
-            log::info!(
-                "Epoch {epoch}/{max_epochs} portfolio return={model_ret:.4}%; oracle return={oracle_ret:.4}%."
-            );
-        }
+            if config.training.evaluation.simulate_portfolio {
+                let model_ret: f64 = simulate_allocations(&mut test_set, &model, device);
+                log::info!(
+                    "Epoch {epoch}/{max_epochs} portfolio return={model_ret:.4}%; oracle return={oracle_ret:.4}%."
+                );
+            }
+        });
     }
 }
