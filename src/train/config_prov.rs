@@ -45,7 +45,7 @@ pub struct EvaluationConfig {
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TrainingConfig {
-    pub max_epochs: usize,
+    pub num_epochs: usize,
     pub acc_steps: usize,
     pub training_data: TrainingDataConfig,
     pub test_data: TestDataConfig,
@@ -67,7 +67,7 @@ pub fn build_config(config_name: &str) -> TrainConfig {
 
     assert!(config.training.training_data.batch_size > 0);
     assert!(config.training.training_data.stride > 0);
-    assert!(config.training.max_epochs > 0);
+    assert!(config.training.num_epochs > 0);
     assert!(config.training.acc_steps > 0);
     assert!(config.model.d_model > 0);
     assert!(config.model.depth > 0);

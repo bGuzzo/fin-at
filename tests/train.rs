@@ -9,6 +9,6 @@ fn train_loop_test() {
     let mut train_config: TrainConfig = build_config("proto");
     train_config.training.training_data.train_start = "2020-01-01".to_string();
     train_config.training.training_data.train_end = "2021-12-31".to_string();
-    train_config.training.max_epochs = 1;
+    train_config.training.num_epochs = 1;
     train_loop(&train_config);
 }

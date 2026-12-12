@@ -41,12 +41,12 @@ pub fn train_loop(config: &TrainConfig) {
         oracle_ret = simulate_oracle(&mut test_set);
     }
 
-    let max_epochs: usize = config.training.max_epochs;
+    let num_epochs: usize = config.training.num_epochs;
     let acc_steps: usize = config.training.acc_steps;
     let batch_count: usize = train_set.len();
     let epoch_steps: usize = batch_count.div_ceil(acc_steps);
 
-    for epoch in 1..=max_epochs {
+    for epoch in 1..=num_epochs {
         train_set.reset();
 
         let mut consumed: usize = 0;
@@ -69,14 +69,14 @@ pub fn train_loop(config: &TrainConfig) {
             consumed += curr_acc_steps;
 
             log::debug!(
-                "Epoch {epoch}/{max_epochs} step {curr_step}/{epoch_steps}: loss={raw_loss:.8}; grad_norm={grad_norm:.8}; adapted_loss={adapted_loss:.10}."
+                "Epoch {epoch}/{num_epochs} step {curr_step}/{epoch_steps}: loss={raw_loss:.8}; grad_norm={grad_norm:.8}; adapted_loss={adapted_loss:.10}."
             );
         }
 
         avg_raw_loss_accum = avg_raw_loss_accum / epoch_steps as f64;
         avg_adapt_loss_accum = avg_adapt_loss_accum / epoch_steps as f64;
         log::info!(
-            "Epoch {epoch}/{max_epochs} terminated, avg_raw_loss={avg_raw_loss_accum:.8}; avg_adapt_loss={avg_adapt_loss_accum:.10}."
+            "Epoch {epoch}/{num_epochs} terminated, avg_raw_loss={avg_raw_loss_accum:.8}; avg_adapt_loss={avg_adapt_loss_accum:.10}."
         );
 
         tch::no_grad(|| {
@@ -87,7 +87,7 @@ pub fn train_loop(config: &TrainConfig) {
             if config.training.evaluation.simulate_portfolio {
                 let model_ret: f64 = simulate_allocations(&mut test_set, &model, device);
                 log::info!(
-                    "Epoch {epoch}/{max_epochs} portfolio return={model_ret:.4}%; oracle return={oracle_ret:.4}%."
+                    "Epoch {epoch}/{num_epochs} portfolio return={model_ret:.4}%; oracle return={oracle_ret:.4}%."
                 );
             }
         });
