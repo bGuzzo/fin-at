@@ -107,7 +107,7 @@ pub fn build_model(vs: &nn::VarStore, config: &TrainConfig) -> FinAT {
 
 pub fn build_optimizer(vs: &nn::VarStore) -> nn::Optimizer {
     log::info!(
-        "Building AdamW wiht lr={LEARNING_RATE}, B1={ADAMW_BETA_ONE}, B2={ADAMW_BETA_TWO}, WD={WEIGHT_DECAY}, eps={ADAMW_EPS}"
+        "Building AdamW with lr={LEARNING_RATE}, B1={ADAMW_BETA_ONE}, B2={ADAMW_BETA_TWO}, WD={WEIGHT_DECAY}, eps={ADAMW_EPS}."
     );
     nn::AdamW {
         beta1: ADAMW_BETA_ONE,

@@ -111,7 +111,7 @@ impl FinATDataset {
             log::info!("Loaded {max_windows} windows for ticker {ticker_str}");
         }
         log::info!(
-            "Loaded {} windows for datadet {dataset_id}",
+            "Loaded {} windows for dataset {dataset_id}",
             windows_vect.len()
         );
 

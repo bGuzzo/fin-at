@@ -44,7 +44,7 @@ impl FinATBlock {
         };
 
         log::info!(
-            "Inizialized FinATBlock: d_model={}, n_heads={}, mlp_ratio={}, dropout={}",
+            "Initialized FinATBlock: d_model={}, n_heads={}, mlp_ratio={}, dropout={}.",
             block.d_model,
             block.n_heads,
             block.mlp_ratio,

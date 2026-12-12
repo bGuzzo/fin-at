@@ -99,7 +99,7 @@ impl FinAT {
         fin_at.initialize_parameters();
 
         log::info!(
-            "Initialized FinAT model: input_dim={}, output_dim={}, d_model={}, depth={}, mlp_ratio={}, dropout={}, max_pos_out={}",
+            "Initialized FinAT model: input_dim={}, output_dim={}, d_model={}, depth={}, mlp_ratio={}, dropout={}, max_pos_out={}.",
             fin_at.input_dim,
             fin_at.output_dim,
             fin_at.d_model,

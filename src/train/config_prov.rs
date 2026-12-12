@@ -74,6 +74,6 @@ pub fn build_config(config_name: &str) -> TrainConfig {
     assert!(config.model.n_heads > 0);
     assert!(config.model.mlp_ratio > 0);
 
-    log::info!("Loaded train cofnig: {:?}", config);
+    log::info!("Loaded train config: {:?}", config);
     config
 }
