@@ -6,7 +6,8 @@
 
 ## Overview
 
-A Rust project to download financial data and store it as Parquet files.
+A Rust project to download financial data, train a transformer, and compute
+portfolio weights. Entrypoints are separate binaries.
 
 This repo is a work in progress.
 
@@ -16,29 +17,14 @@ This repo is a work in progress.
 
 ```
 src/
-  lib.rs                   Library root
-  main.rs                  Binary entrypoint
-  data/
-    mod.rs                 Module declarations only
-    data.rs                Data module entrypoint: refresh and get datasets
-    config/
-      data.yaml            Dataset and ticker configuration
-    providers/
-      config_prov.rs       YAML config provider
-      parquet_prov.rs      Parquet read/write provider
-      yfinace_prov.rs      yfinance data provider
-    services/
-      dataset_service.rs   Dataset loading service
-      downloader_service.rs Dataset download service
-  train/
-    main.rs                Training binary entrypoint
-    config_prov.rs         Training YAML config provider
-    loop.rs                Training loop: forward, adaptive MSE, backward, update
-    config/
-      nano.yaml            Small config
-      large.yaml           Large config
-tests/
-  data.rs                  Integration tests for the data module
+  common/        Shared code: encoder, decoder, defaults, output schema, weights
+  data/          Data download and dataset loading
+  model/         FinAT transformer
+  simulator/     Portfolio simulation and oracle return
+  thc_dataset/   Dataset windows and batches
+  train/         Training loop, config, checkpoint bundle, chart
+  portfolio_util/ Inference: predict returns and print portfolio weights
+tests/           Integration tests
 ```
 
 ---
@@ -55,6 +41,18 @@ Train a model. Pass the config name (a file in `src/train/config/`):
 
 ```bash
 cargo run --bin train -- nano
+```
+
+Compute portfolio weights for the latest checkpoint:
+
+```bash
+cargo run --bin portfolio-weights -- NVDA,AAPL
+```
+
+Use a specific checkpoint folder:
+
+```bash
+cargo run --bin portfolio-weights -- NVDA,AAPL checkpoint/nano_20261212_162311
 ```
 
 Use the `RUST_LOG` environment variable to set the log level. Example:
@@ -80,6 +78,9 @@ cargo test
 The tests download data and write it to the `./data` folder. This folder is
 ignored by git.
 
+Checkpoints are written to `./checkpoint`. The folder `checkpoint/latest`
+points to the last finished run. This folder is ignored by git.
+
 ---
 
 ## Tech Stack Used
@@ -90,5 +91,6 @@ ignored by git.
 - Tokio for async runtime
 - Serde and serde-saphyr for YAML configuration
 - env_logger and log for logging
+- tch for tensors and the model
 
 ---
