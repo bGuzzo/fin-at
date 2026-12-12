@@ -15,7 +15,7 @@ training:
   training_data:
     batch_size: 8
     stride: 15
-    train_start: '2005-01-01'
+    train_start: '2003-01-01'
     train_end: '2023-12-31'
 
   test_data:
