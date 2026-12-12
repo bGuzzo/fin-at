@@ -6,12 +6,12 @@ use crate::common::defaults::SEED;
 use crate::model::fin_at::FinAT;
 use crate::simulator::core::simulate_oracle;
 use crate::thc_dataset::dataset_batched::FinATBatchedDS;
-use crate::train::bundle::svg_chart::ChartPoint;
-use crate::train::bundle::svg_chart::render_chart;
 use crate::train::bundle::core::Stats;
 use crate::train::bundle::core::create_bundle;
 use crate::train::bundle::core::create_stats;
 use crate::train::bundle::core::update_latest_link;
+use crate::train::bundle::svg_chart::ChartPoint;
+use crate::train::bundle::svg_chart::render_chart;
 use crate::train::config_prov::TrainConfig;
 use crate::train::iteration::test::evaluate_and_save;
 use crate::train::iteration::utils::accumulation_step;
@@ -118,6 +118,10 @@ pub fn train_loop(config_name: &str, config: &TrainConfig) {
     } else {
         None
     };
-    render_chart(&chart_points_vect, oracle_ret, &bundle_dir.join("training.svg"));
+    render_chart(
+        &chart_points_vect,
+        oracle_ret,
+        &bundle_dir.join("training.svg"),
+    );
     update_latest_link(&bundle_dir);
 }
