@@ -19,12 +19,12 @@ use crate::thc_dataset::utils::{
 struct TickerWindow {
     ticker: String,
     start_idx: usize,
-    anchor_epoch_s: i64,
+    close_timestamp: i64,
 }
 
 pub struct WindowSample {
     pub ticker: String,
-    pub window_epoch_s: i64,
+    pub close_timestamp: i64,
     pub xs: Tensor,
     pub ys: Tensor,
     pub window_init_close: Tensor,
@@ -101,11 +101,11 @@ impl FinATDataset {
 
             for idx in 0..max_windows {
                 let start_idx: usize = stride * idx;
-                let anchor_epoch_s: i64 = epoch_series.get(start_idx + lookback_len).unwrap();
+                let close_timestamp: i64 = epoch_series.get(start_idx + lookback_len).unwrap();
                 windows_vect.push(TickerWindow {
                     ticker: String::from(ticker_str),
                     start_idx,
-                    anchor_epoch_s,
+                    close_timestamp,
                 });
             }
             log::info!("Loaded {max_windows} windows for ticker {ticker_str}");
@@ -117,8 +117,8 @@ impl FinATDataset {
 
         if time_sorted {
             windows_vect.sort_by(|a, b| {
-                a.anchor_epoch_s
-                    .cmp(&b.anchor_epoch_s)
+                a.close_timestamp
+                    .cmp(&b.close_timestamp)
                     .then_with(|| a.ticker.cmp(&b.ticker))
             });
         }
@@ -179,14 +179,14 @@ impl FinATDataset {
         let ticker_df: &DataFrame = self.filtered_dataset.get(&curr_wndwd.ticker).unwrap();
         let window_df: DataFrame = ticker_df.slice(curr_wndwd.start_idx as i64, self.window_size);
         let ticker: String = String::from(&curr_wndwd.ticker);
-        let window_epoch_s: i64 = curr_wndwd.anchor_epoch_s;
+        let close_timestamp: i64 = curr_wndwd.close_timestamp;
         self.curr_idx += 1;
 
-        (ticker, window_epoch_s, window_df)
+        (ticker, close_timestamp, window_df)
     }
 
     pub fn next_norm_window(&mut self) -> WindowSample {
-        let (ticker, window_epoch_s, df): (String, i64, DataFrame) = self.next_window();
+        let (ticker, close_timestamp, df): (String, i64, DataFrame) = self.next_window();
         assert!(df.height() == self.window_size);
 
         let avg_vol: f64 = df
@@ -227,7 +227,7 @@ impl FinATDataset {
 
         WindowSample {
             ticker,
-            window_epoch_s,
+            close_timestamp,
             xs: x_ts,
             ys: y_ts,
             window_init_close: init_close_ts,
