@@ -87,7 +87,7 @@ pub fn train_loop(config: &TrainConfig) {
             if config.training.evaluation.simulate_portfolio {
                 let model_ret: f64 = simulate_allocations(&mut test_set, &model, device);
                 log::info!(
-                    "Epoch {epoch}/{num_epochs} portfolio return={model_ret:.4}%; oracle return={oracle_ret:.4}%."
+                    "Epoch {epoch}/{num_epochs} portfolio return={model_ret:.8}%; oracle return={oracle_ret:.8}%."
                 );
             }
         });
