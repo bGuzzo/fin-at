@@ -13,6 +13,8 @@ struct MetricStats {
     initial: f64,
     best: f64,
     best_epoch: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    oracle: Option<f64>,
 }
 
 #[derive(Debug, Serialize)]
@@ -67,15 +69,16 @@ pub fn update_stats(
     train_mse: f64,
     test_mse: Option<f64>,
     profit: Option<f64>,
+    oracle_ret: f64,
 ) {
-    update_metric(&mut stats.train_mse, epoch, train_mse, true);
+    update_metric(&mut stats.train_mse, epoch, train_mse, true, None);
 
     if let Some(value) = test_mse {
-        update_metric(&mut stats.test_mse, epoch, value, true);
+        update_metric(&mut stats.test_mse, epoch, value, true, None);
     }
 
     if let Some(value) = profit {
-        update_metric(&mut stats.profit, epoch, value, false);
+        update_metric(&mut stats.profit, epoch, value, false, Some(oracle_ret));
     }
 }
 
@@ -84,6 +87,7 @@ fn update_metric(
     epoch: usize,
     value: f64,
     lower_is_better: bool,
+    oracle: Option<f64>,
 ) {
     let metric: &mut MetricStats = match metric {
         Some(metric) => metric,
@@ -92,6 +96,7 @@ fn update_metric(
                 initial: value,
                 best: value,
                 best_epoch: epoch,
+                oracle,
             });
             return;
         }

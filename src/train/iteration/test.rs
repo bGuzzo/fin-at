@@ -77,7 +77,7 @@ pub fn evaluate_and_save(
         }
     });
 
-    update_stats(stats, epoch, train_mse, test_mse, profit);
+    update_stats(stats, epoch, train_mse, test_mse, profit, oracle_ret);
     save_stats(bundle_dir, config_name, stats);
 
     if let Some(profit) = profit {

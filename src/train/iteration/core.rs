@@ -113,6 +113,11 @@ pub fn train_loop(config_name: &str, config: &TrainConfig) {
         });
     }
 
-    render_chart(&chart_points_vect, &bundle_dir.join("training.svg"));
+    let oracle_ret: Option<f64> = if config.training.evaluation.simulate_portfolio {
+        Some(oracle_ret)
+    } else {
+        None
+    };
+    render_chart(&chart_points_vect, oracle_ret, &bundle_dir.join("training.svg"));
     update_latest_link(&bundle_dir);
 }

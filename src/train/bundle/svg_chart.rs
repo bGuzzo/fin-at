@@ -13,7 +13,7 @@ pub struct ChartPoint {
     pub profit: Option<f64>,
 }
 
-pub fn render_chart(points_vect: &[ChartPoint], path: &Path) {
+pub fn render_chart(points_vect: &[ChartPoint], oracle_ret: Option<f64>, path: &Path) {
     if points_vect.is_empty() {
         return;
     }
@@ -28,6 +28,7 @@ pub fn render_chart(points_vect: &[ChartPoint], path: &Path) {
         "#1f77b4",
         top,
         |point: &ChartPoint| Some(point.train_mse),
+        None,
     );
     top += render_metric(
         &mut panels,
@@ -36,6 +37,7 @@ pub fn render_chart(points_vect: &[ChartPoint], path: &Path) {
         "#ff7f0e",
         top,
         |point: &ChartPoint| point.test_mse,
+        None,
     );
     top += render_metric(
         &mut panels,
@@ -44,6 +46,7 @@ pub fn render_chart(points_vect: &[ChartPoint], path: &Path) {
         "#2ca02c",
         top,
         |point: &ChartPoint| point.profit,
+        oracle_ret,
     );
 
     let height: f64 = top + PADDING;
@@ -62,14 +65,19 @@ fn render_metric(
     color: &str,
     top: f64,
     value_of: impl Fn(&ChartPoint) -> Option<f64>,
+    oracle: Option<f64>,
 ) -> f64 {
-    let values_vect: Vec<f64> = points_vect
+    let mut values_vect: Vec<f64> = points_vect
         .iter()
         .filter_map(|point| value_of(point))
         .collect();
 
     if values_vect.is_empty() {
         return 0.0;
+    }
+
+    if let Some(oracle_value) = oracle {
+        values_vect.push(oracle_value);
     }
 
     let min_value: f64 = values_vect.iter().cloned().fold(f64::INFINITY, f64::min);
@@ -104,6 +112,20 @@ fn render_metric(
         "<text x=\"{PADDING}\" y=\"{}\" fill=\"black\">min={min_value:.6} max={max_value:.6}</text>",
         top + 45.0
     ));
+
+    if let Some(oracle_value) = oracle {
+        let oracle_y: f64 = y_of(oracle_value, min_value, span, top);
+        svg.push_str(&format!(
+            "<text x=\"{}\" y=\"{}\" fill=\"black\">oracle={oracle_value:.6}</text>",
+            PADDING + 420.0,
+            top + 45.0
+        ));
+        svg.push_str(&format!(
+            "<line x1=\"{PADDING}\" y1=\"{oracle_y:.1}\" x2=\"{}\" y2=\"{oracle_y:.1}\" stroke=\"black\" stroke-dasharray=\"8 6\"/>",
+            WIDTH - PADDING
+        ));
+    }
+
     svg.push_str(&format!(
         "<rect x=\"{PADDING}\" y=\"{}\" width=\"{}\" height=\"{}\" fill=\"none\" stroke=\"black\"/>",
         top + PADDING,
