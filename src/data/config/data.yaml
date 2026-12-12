@@ -9,3 +9,9 @@ datasets:
     - MSFT
     - GOOG
     - TSM
+
+- id: nano
+  interval: 1d
+  tickers:
+    - NVDA
+    - AAPL

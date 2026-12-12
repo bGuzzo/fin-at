@@ -1,21 +1,21 @@
 data:
-  dataset_id: portfolio
+  dataset_id: nano
 
 model:
   d_model: 64
   depth: 3
-  n_heads: 8
+  n_heads: 4
   mlp_ratio: 4
   dropout: 0.0
 
 training:
-  num_epochs: 200
+  num_epochs: 5
   acc_steps: 2
 
   training_data:
     batch_size: 8
-    stride: 10
-    train_start: '2015-01-01'
+    stride: 15
+    train_start: '2005-01-01'
     train_end: '2023-12-31'
 
   test_data:
@@ -23,5 +23,5 @@ training:
     test_end: '2026-12-31'
 
   evaluation:
-    test_mse: false
+    test_mse: true
     simulate_portfolio: true
