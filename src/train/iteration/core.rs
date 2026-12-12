@@ -4,11 +4,13 @@ use tch::nn;
 use crate::common::defaults::GRAD_CLIP_NORM;
 use crate::common::defaults::SEED;
 use crate::model::fin_at::FinAT;
-use crate::simulator::core::simulate_allocations;
 use crate::simulator::core::simulate_oracle;
 use crate::thc_dataset::dataset_batched::FinATBatchedDS;
 use crate::train::config_prov::TrainConfig;
-use crate::train::iteration::test::test_model;
+use crate::train::iteration::bundle::Stats;
+use crate::train::iteration::bundle::create_bundle;
+use crate::train::iteration::bundle::create_stats;
+use crate::train::iteration::test::evaluate_and_save;
 use crate::train::iteration::utils::accumulation_step;
 use crate::train::iteration::utils::build_model;
 use crate::train::iteration::utils::build_optimizer;
@@ -26,7 +28,7 @@ fn select_device() -> Device {
     Device::Cpu
 }
 
-pub fn train_loop(config: &TrainConfig) {
+pub fn train_loop(config_name: &str, config: &TrainConfig) {
     let device: Device = select_device();
     tch::manual_seed(SEED as i64);
 
@@ -35,10 +37,15 @@ pub fn train_loop(config: &TrainConfig) {
     let mut optimizer: nn::Optimizer = build_optimizer(&vs);
     let mut train_set: FinATBatchedDS = build_train_dataset(config);
     let mut test_set: FinATBatchedDS = build_test_dataset(config);
+    let bundle_dir = create_bundle(config_name);
+    let mut stats: Stats = create_stats(config);
+    let mut best_profit: f64 = f64::NEG_INFINITY;
 
     let mut oracle_ret: f64 = 0.0;
     if config.training.evaluation.simulate_portfolio {
         oracle_ret = simulate_oracle(&mut test_set);
+    } else {
+        log::warn!("Portfolio simulation is disabled, no checkpoint will be saved.");
     }
 
     let num_epochs: usize = config.training.num_epochs;
@@ -79,17 +86,20 @@ pub fn train_loop(config: &TrainConfig) {
             "Epoch {epoch}/{num_epochs} terminated, avg_raw_loss={avg_raw_loss_accum:.8}; avg_adapt_loss={avg_adapt_loss_accum:.10}."
         );
 
-        tch::no_grad(|| {
-            if config.training.evaluation.test_mse {
-                test_model(&model, &mut test_set, device);
-            }
-
-            if config.training.evaluation.simulate_portfolio {
-                let model_ret: f64 = simulate_allocations(&mut test_set, &model, device);
-                log::info!(
-                    "Epoch {epoch}/{num_epochs} portfolio return={model_ret:.8}%; oracle return={oracle_ret:.8}%."
-                );
-            }
-        });
+        evaluate_and_save(
+            &model,
+            &vs,
+            &mut test_set,
+            device,
+            config_name,
+            config,
+            &bundle_dir,
+            &mut stats,
+            &mut best_profit,
+            epoch,
+            num_epochs,
+            avg_raw_loss_accum,
+            oracle_ret,
+        );
     }
 }

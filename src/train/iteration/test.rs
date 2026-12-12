@@ -1,10 +1,19 @@
+use std::path::Path;
+
 use tch::Device;
 use tch::Tensor;
+use tch::nn;
 use tch::nn::ModuleT;
 
 use crate::model::fin_at::FinAT;
+use crate::simulator::core::simulate_allocations;
 use crate::thc_dataset::dataset_batched::FinATBatchedDS;
 use crate::thc_dataset::dataset_batched::WindowBatch;
+use crate::train::config_prov::TrainConfig;
+use crate::train::iteration::bundle::Stats;
+use crate::train::iteration::bundle::save_best;
+use crate::train::iteration::bundle::save_stats;
+use crate::train::iteration::bundle::update_stats;
 use crate::train::iteration::utils::compute_raw_mse;
 
 pub fn test_model(model: &FinAT, test_set: &mut FinATBatchedDS, device: Device) -> f64 {
@@ -34,4 +43,52 @@ pub fn test_model(model: &FinAT, test_set: &mut FinATBatchedDS, device: Device) 
     log::info!("Test MSE: {test_mse:.8}");
 
     test_mse
+}
+
+pub fn evaluate_and_save(
+    model: &FinAT,
+    vs: &nn::VarStore,
+    test_set: &mut FinATBatchedDS,
+    device: Device,
+    config_name: &str,
+    config: &TrainConfig,
+    bundle_dir: &Path,
+    stats: &mut Stats,
+    best_profit: &mut f64,
+    epoch: usize,
+    num_epochs: usize,
+    train_mse: f64,
+    oracle_ret: f64,
+) {
+    let mut test_mse: Option<f64> = None;
+    let mut profit: Option<f64> = None;
+
+    tch::no_grad(|| {
+        if config.training.evaluation.test_mse {
+            test_mse = Some(test_model(model, test_set, device));
+        }
+
+        if config.training.evaluation.simulate_portfolio {
+            let model_ret: f64 = simulate_allocations(test_set, model, device);
+            log::info!(
+                "Epoch {epoch}/{num_epochs} portfolio return={model_ret:.4}%; oracle return={oracle_ret:.4}%."
+            );
+            profit = Some(model_ret);
+        }
+    });
+
+    update_stats(stats, epoch, train_mse, test_mse, profit);
+    save_stats(bundle_dir, config_name, stats);
+
+    if let Some(profit) = profit {
+        save_best(
+            bundle_dir,
+            best_profit,
+            vs,
+            epoch,
+            train_mse,
+            test_mse,
+            profit,
+        );
+    }
 }

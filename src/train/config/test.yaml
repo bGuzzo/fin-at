@@ -1,0 +1,27 @@
+data:
+  dataset_id: nano
+
+model:
+  d_model: 32
+  depth: 2
+  n_heads: 2
+  mlp_ratio: 1
+  dropout: 0.0
+
+training:
+  num_epochs: 1
+  acc_steps: 2
+
+  training_data:
+    batch_size: 8
+    stride: 20
+    train_start: '2013-01-01'
+    train_end: '2023-12-31'
+
+  test_data:
+    test_start: '2024-01-01'
+    test_end: '2026-12-31'
+
+  evaluation:
+    test_mse: false
+    simulate_portfolio: false

@@ -10,5 +10,5 @@ fn main() {
     let config_name: String = env::args().nth(1).unwrap();
     let config: TrainConfig = build_config(&config_name);
 
-    train_loop(&config);
+    train_loop(&config_name, &config);
 }
